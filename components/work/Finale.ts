@@ -30,6 +30,7 @@ const f3 = (x: number) => x.toFixed(3);
 const HERO_TEXT = [
   ".wk-hero-copy > .wk-rule",
   ".wk-statement",
+  ".wk-orbit-cap",
   ".wk-experience ul",
   ".wk-cert-btn",
 ].join(", ");

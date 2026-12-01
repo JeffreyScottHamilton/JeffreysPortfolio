@@ -30,6 +30,7 @@ const HERO_TEXT = [
   ".wk-title",
   ":scope > .wk-hero-copy > .wk-rule",
   ".wk-statement",
+  ".wk-orbit-cap",
   ".wk-experience ul",
 ].join(", ");
 /** Hero icons that dissolve into dots streaming into the face. */

@@ -33,36 +33,30 @@
   inset: 0;
   z-index: 0;
 }
-.mode-work .wk-hero-ribbon {
-  z-index: 0;
-}
 @media (min-width: 1025px) {
   /* the certificate arc follows the portrait */
   .mode-work .wk-orbit {
     transform: translateX(-3%);
   }
 }
-.mode-work .wk-hero-ribbon-2 {
-  opacity: 0.8;
-}
 .mode-work .wk-hero-portrait {
   position: absolute;
   z-index: 1;
-  left: 32%;
-  right: 12%;
-  top: 172px;
-  bottom: 64px;
+  left: 30%;
+  right: 8%;
+  top: 132px;
+  bottom: 40px;
 }
 .mode-work .wk-hero-copy {
   position: relative;
   z-index: 3;
   /* top clears the header, bottom clears the experience strip */
-  padding: 104px var(--gutter) 112px;
+  padding: 104px var(--gutter) 112px calc(var(--gutter) + 3vw);
   max-width: 46%;
   min-width: 560px;
 }
 .mode-work .wk-title {
-  font-size: clamp(3.4rem, 7vw, 6.5rem);
+  font-size: clamp(3.4rem, 8vw, 7.6rem);
   font-weight: 700;
   line-height: 0.9;
   letter-spacing: -0.02em;
@@ -88,7 +82,7 @@
 .mode-work .wk-statement {
   font-style: italic;
   font-weight: 700;
-  font-size: clamp(1.8rem, 3.1vw, 2.75rem);
+  font-size: clamp(1.8rem, 3.5vw, 3.15rem);
   line-height: 1.04;
   max-width: 12.5em;
   letter-spacing: -0.005em;
@@ -169,31 +163,17 @@
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
-.mode-work .wk-orbit-label {
+.mode-work .wk-orbit-cap {
   position: absolute;
-  left: calc(45.6% - 150px);
-  top: 140px;
-  padding: 6px 4px;
-  background: none;
-  border: 0;
-  font-style: italic;
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
-  color: var(--ink-2);
-  pointer-events: auto;
-  cursor: pointer;
-  min-height: 44px;
-}
-/* the reprise's still copy must sit exactly like the live button */
-.mode-work span.wk-orbit-label {
-  display: inline-flex;
-  align-items: center;
-  cursor: default;
-}
-@media (hover: hover) {
-  .mode-work button.wk-orbit-label:hover {
-    color: var(--ink);
-  }
+  left: calc(45.6% - 22px);
+  top: 142px;
+  transform: translate(-100%, -50%);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3, var(--ink-2));
+  white-space: nowrap;
 }
 .mode-work .wk-orbit-icons {
   margin: 0;
@@ -248,11 +228,10 @@
   position: absolute;
   left: 50%;
   bottom: calc(100% + 12px);
-  display: grid;
-  gap: 2px;
-  padding: 6px 14px 7px;
-  border: 1.5px solid var(--ink-2);
-  border-radius: 12px;
+  display: block;
+  padding: 3px 10px 4px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
   background: var(--bg);
   white-space: nowrap;
   text-align: left;
@@ -271,15 +250,10 @@
 .mode-work .wk-cert-tip-title {
   display: inline-flex;
   align-items: center;
-  gap: 0.35em;
+  gap: 0.3em;
   font-style: italic;
-  font-weight: 500;
-  font-size: 1rem;
+  font-size: 0.85rem;
   color: var(--ink);
-}
-.mode-work .wk-cert-tip-date {
-  font-size: 0.78rem;
-  color: var(--ink-2);
 }
 .mode-work a.wk-cert-btn:hover .wk-cert-tip,
 .mode-work a.wk-cert-btn:focus-visible .wk-cert-tip {
@@ -290,55 +264,6 @@
 .mode-work .wk-cert-end a.wk-cert-btn:focus-visible .wk-cert-tip {
   transform: none;
 }
-.mode-work .wk-cert-list {
-  position: absolute;
-  left: calc(45.6% - 168px);
-  top: 140px;
-  z-index: 6;
-  pointer-events: auto;
-  padding: 10px 6px;
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
-  backdrop-filter: blur(6px);
-}
-.mode-work .wk-cert-list[hidden] {
-  display: none;
-}
-.mode-work .wk-cert-list ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mode-work .wk-cert-list a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.4rem;
-  min-height: 40px;
-  padding: 4px 12px;
-  border-radius: 8px;
-  font-style: italic;
-  font-size: 0.98rem;
-  text-decoration: none;
-  color: var(--ink);
-}
-.mode-work .wk-cert-list a > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-}
-@media (hover: hover) {
-  .mode-work .wk-cert-list a:hover {
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-}
-.mode-work .wk-cert-list-date {
-  font-style: normal;
-  font-size: 0.8rem;
-  color: var(--ink-2);
-}
-
 /* ========================================================= project board */
 /* One compact screen. With motion on desktop the board sits on top of the
    pinned hero stage (.wk-stage.is-live) and is built in place by
@@ -836,11 +761,11 @@
   .mode-work .wk-orbit-line {
     display: none;
   }
-  .mode-work .wk-orbit-label {
-    left: calc(45.6% * 1.4 - 24% - 168px);
+  .mode-work .wk-orbit-cap {
+    left: calc(45.6% * 1.4 - 24% - 22px);
   }
-  .mode-work .wk-cert-list {
-    left: calc(45.6% * 1.4 - 24% - 168px);
+  .mode-work .wk-hero-copy {
+    padding-left: var(--gutter);
   }
   .mode-work .wk-board {
     height: auto;
@@ -878,10 +803,6 @@
   }
 }
 
-/* phones only: the ribbon that runs under the shoulders */
-.mode-work .wk-hero-ribbon-m {
-  display: none;
-}
 
 /* ============================================================= ≤720 */
 /* Phones get their own composition (not the desktop squeezed down):
@@ -894,18 +815,6 @@
     display: flex;
     flex-direction: column;
     min-height: calc(100svh + var(--exp-h));
-  }
-  .mode-work .wk-hero-field .wk-hero-ribbon {
-    display: none;
-  }
-  .mode-work .wk-hero-ribbon-m {
-    display: block;
-    inset: auto;
-    left: 0;
-    top: calc(var(--header-h) + 26svh);
-    width: 100%;
-    height: 30svh;
-    opacity: 0.8;
   }
   .mode-work .wk-hero-portrait {
     order: 1;
@@ -948,7 +857,7 @@
     position: relative;
   }
 
-  /* certificates: one compact, scrollable row; the label opens the list */
+  /* certificates: one compact, scrollable row under a small caption */
   .mode-work .wk-orbit {
     order: 3;
     position: relative;
@@ -963,24 +872,12 @@
   .mode-work .wk-orbit-line {
     display: none;
   }
-  .mode-work .wk-orbit-label {
+  .mode-work .wk-orbit-cap {
     position: static;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    min-height: 40px;
-    margin-left: max(var(--gutter), env(safe-area-inset-left));
-    padding: 0 2px;
-    font-size: 0.95rem;
-  }
-  .mode-work button.wk-orbit-label::after,
-  .mode-work span.wk-orbit-label::after {
-    content: "▾";
-    font-style: normal;
-    font-size: 0.8em;
-  }
-  .mode-work button.wk-orbit-label[aria-expanded="true"]::after {
-    content: "▴";
+    display: block;
+    transform: none;
+    margin: 0 0 2px max(var(--gutter), env(safe-area-inset-left));
+    font-size: 0.68rem;
   }
   .mode-work .wk-orbit-icons {
     display: flex;
@@ -1018,24 +915,6 @@
   }
   .mode-work .wk-cert-tip {
     display: none;
-  }
-  .mode-work .wk-cert-list {
-    position: absolute;
-    left: max(var(--gutter), env(safe-area-inset-left));
-    right: max(var(--gutter), env(safe-area-inset-right));
-    top: auto;
-    bottom: calc(100% - 36px);
-    max-height: 64svh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .mode-work .wk-cert-list a {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0;
-    min-height: 48px;
-    line-height: 1.25;
   }
 
   .mode-work .wk-experience {
@@ -1110,10 +989,6 @@
     flex-direction: column;
     height: 100svh;
     min-height: 560px;
-  }
-  .mode-work .wk-contact-field .ribbon {
-    inset: auto 0 0 0;
-    height: 45%;
   }
   .mode-work .wk-contact-copy {
     order: 1;

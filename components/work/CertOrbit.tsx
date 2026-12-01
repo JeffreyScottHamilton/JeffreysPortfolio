@@ -15,6 +15,7 @@ const BEAD = <span className="wk-cert-bead" aria-hidden="true" />;
  */
 function useFling(disabled: boolean) {
   const root = useRef<HTMLUListElement>(null);
+  const line = useRef<SVGPolylineElement>(null);
   useEffect(() => {
     const ul = root.current;
     if (!ul || disabled) return;
@@ -33,6 +34,27 @@ function useFling(disabled: boolean) {
     };
     const st = new Map<HTMLElement, S>();
     let raf = 0;
+    // the dotted thread is tied to the beads: redraw it from their offsets
+    const items = Array.from(ul.querySelectorAll<HTMLElement>(".wk-cert"));
+    let lineFrame = 0;
+    const redraw = () => {
+      lineFrame = 0;
+      const pl = line.current;
+      const svg = pl?.ownerSVGElement;
+      if (!pl || !svg) return;
+      const w = svg.getBoundingClientRect().width || 1440;
+      pl.setAttribute(
+        "points",
+        ARC.map(([x, y], i) => {
+          const s = st.get(items[i]);
+          const dx = s ? (s.x * 1440) / w : 0;
+          return `${(x * 14.4 + dx).toFixed(1)},${(y + (s?.y ?? 0)).toFixed(1)}`;
+        }).join(" "),
+      );
+    };
+    const restring = () => {
+      if (!lineFrame) lineFrame = requestAnimationFrame(redraw);
+    };
     const apply = (el: HTMLElement, s: S) => {
       const rot = Math.max(-18, Math.min(18, s.vx * 0.02));
       (el.firstElementChild as HTMLElement | null)?.style.setProperty(
@@ -41,6 +63,7 @@ function useFling(disabled: boolean) {
       );
       // small magnetic leans keep the tooltip; real drags/throws hide it
       el.classList.toggle("is-flung", s.drag || Math.hypot(s.x, s.y) > 12);
+      restring();
     };
     const tick = (now: number) => {
       raf = 0;
@@ -206,6 +229,7 @@ function useFling(disabled: boolean) {
     window.addEventListener("pointercancel", up);
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(lineFrame);
       window.removeEventListener("pointermove", near);
       document.documentElement.removeEventListener("pointerleave", leave);
       ul.removeEventListener("pointerdown", down);
@@ -217,22 +241,22 @@ function useFling(disabled: boolean) {
       );
     };
   }, [disabled]);
-  return root;
+  return { root, line };
 }
 
 /** Loose arc above the head: x in % of the hero width, y in px. */
 const ARC: [number, number][] = [
-  [45.6, 162],
-  [49.3, 140],
-  [53.0, 122],
-  [56.9, 109],
-  [60.8, 103],
-  [64.8, 104],
-  [68.6, 117],
-  [72.4, 132],
-  [76.2, 148],
-  [79.9, 169],
-  [83.4, 196],
+  [45.6, 142],
+  [49.3, 120],
+  [53.0, 102],
+  [56.9, 89],
+  [60.8, 83],
+  [64.8, 84],
+  [68.6, 97],
+  [72.4, 112],
+  [76.2, 128],
+  [79.9, 149],
+  [83.4, 176],
 ];
 
 /**
@@ -241,7 +265,7 @@ const ARC: [number, number][] = [
  */
 export default function CertOrbit({ still = false }: { still?: boolean }) {
   const { hydrated } = usePortfolio();
-  const fling = useFling(still || !hydrated);
+  const { root: fling, line } = useFling(still || !hydrated);
   const points = ARC.map(([x, y]) => `${x * 14.4},${y}`).join(" ");
   return (
     <div className="wk-orbit" data-intro={still ? undefined : "support"}>
@@ -251,8 +275,11 @@ export default function CertOrbit({ still = false }: { still?: boolean }) {
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <polyline points={points} />
+        <polyline ref={line} points={points} />
       </svg>
+      <p className="wk-orbit-cap" aria-hidden="true">
+        Certificates
+      </p>
       <ul
         ref={fling}
         className="wk-orbit-icons"
@@ -269,7 +296,6 @@ export default function CertOrbit({ still = false }: { still?: boolean }) {
               <span className="wk-cert-tip-title">
                 {c.title} <ArrowUpRight size={14} aria-hidden="true" />
               </span>
-              <span className="wk-cert-tip-date">{c.date}</span>
             </span>
           );
           return (

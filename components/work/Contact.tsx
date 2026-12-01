@@ -2,7 +2,6 @@
 import { Github, Linkedin, Mail } from "lucide-react";
 import GatherText from "@/components/shared/GatherText";
 import Portrait from "@/components/shared/Portrait";
-import Ribbon from "@/components/shared/Ribbon";
 import { contact } from "@/content/portfolio";
 
 const LINKS = [
@@ -19,20 +18,6 @@ export default function Contact() {
       className="wk-contact"
       aria-labelledby="wk-contact-h"
     >
-      <div className="wk-contact-field" aria-hidden="true">
-        <Ribbon
-          path="M40,860 C260,840 480,850 690,820 C900,790 1140,760 1330,700 C1420,670 1420,620 1370,600"
-          text="Jeffrey Hamilton"
-          textStart="46%"
-          strands={7}
-          spread={3.4}
-        />
-        <Ribbon
-          path="M1090,470 C1180,462 1260,440 1330,410 C1380,390 1410,370 1440,360"
-          strands={5}
-          spread={2.4}
-        />
-      </div>
       <div className="wk-contact-portrait">
         <Portrait tone="dark" framing="bust" interactive />
       </div>

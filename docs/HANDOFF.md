@@ -154,3 +154,10 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - Removed the "11 certificates" label and its toggle list (CertOrbit.tsx); the beads stand alone, each still links to its certificate.
 - Removed the red/white/blue ribbon threads from the hero (desktop and phone).
 - Portrait moved back right (left 32%, right 12%); cert arc shifted with it (translateX(-3%)).
+
+## Hero/contact: bigger portrait, live arc, minimal tooltip
+- Contact (ending screen) ribbons removed.
+- The dotted arc is now tied to the beads: CertOrbit's useFling redraws the polyline from each bead's spring offset, so it bends on magnet-hover and drag.
+- Bead tooltip shows only the certificate name in a small pill (date kept in the aria-label).
+- Small "Certificates" caption at the arc's left end (desktop) / above the bead row (phone); added to the hero dissolve and finale lists.
+- Portrait bigger (left 30%, right 8%, top 132px, bottom 40px); arc raised 20px; name and statement larger and moved right (padding-left gutter + 3vw).
