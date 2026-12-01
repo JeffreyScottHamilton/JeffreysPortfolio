@@ -36,14 +36,25 @@
 .mode-work .wk-hero-ribbon {
   z-index: 0;
 }
+/* the threads pass behind the body: fade the field out over the torso */
+@media (min-width: 1025px) {
+  .mode-work .wk-hero-field {
+    -webkit-mask-image: radial-gradient(ellipse 13% 22% at 56% 60%, transparent 70%, #000 100%);
+    mask-image: radial-gradient(ellipse 13% 22% at 56% 60%, transparent 70%, #000 100%);
+  }
+  /* the certificate arc follows the portrait */
+  .mode-work .wk-orbit {
+    transform: translateX(-7%);
+  }
+}
 .mode-work .wk-hero-ribbon-2 {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 .mode-work .wk-hero-portrait {
   position: absolute;
   z-index: 1;
-  left: 35%;
-  right: 9%;
+  left: 28%;
+  right: 16%;
   top: 172px;
   bottom: 64px;
 }
@@ -165,8 +176,8 @@
 }
 .mode-work .wk-orbit-label {
   position: absolute;
-  left: calc(45.6% - 168px);
-  top: 92px;
+  left: calc(45.6% - 150px);
+  top: 140px;
   padding: 6px 4px;
   background: none;
   border: 0;
@@ -213,8 +224,8 @@
 }
 /* a bead on the dotted arc: a solid dot with a faint ring that wakes on hover */
 .mode-work .wk-cert-bead {
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--ink);
   box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px color-mix(in srgb, var(--ink) 22%, transparent);
@@ -225,7 +236,7 @@
 }
 @media (hover: hover) {
   .mode-work a.wk-cert-btn:hover .wk-cert-bead {
-    transform: scale(1.5);
+    transform: scale(1.35);
     background: var(--accent);
     box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--ink);
   }
@@ -705,6 +716,13 @@
   margin: 2.4rem 0 0;
   padding: 0;
   list-style: none;
+}
+.mode-work .wk-contact-where {
+  margin: 1.6rem 0 0;
+  font-style: italic;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
 }
 .mode-work .wk-contact-links a {
   position: relative;

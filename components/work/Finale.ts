@@ -28,7 +28,6 @@ const f3 = (x: number) => x.toFixed(3);
 
 /** the opening's text and icons (form from the contact's dots) */
 const HERO_TEXT = [
-  ".wk-sub",
   ".wk-hero-copy > .wk-rule",
   ".wk-statement",
   ".wk-orbit-label",

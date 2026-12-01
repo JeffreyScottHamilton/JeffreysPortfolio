@@ -5,10 +5,12 @@ import Ribbon from "@/components/shared/Ribbon";
 import CertOrbit from "./CertOrbit";
 import Words from "./Words";
 
+/* Desktop: two threads that come out from behind the portrait (the field is
+   masked over the body) and run down off the hero toward the work below. */
 const HERO_RIBBON =
-  "M150,905 C240,800 440,780 640,750 C860,716 1080,680 1220,640 C1330,605 1330,535 1200,515 C1040,492 800,540 700,600 C640,640 690,690 800,690";
+  "M900,560 C760,560 600,590 500,650 C400,710 360,800 420,880 C450,920 500,950 540,990";
 const HERO_RIBBON_2 =
-  "M120,920 C260,820 470,800 660,772 C880,740 1090,700 1235,655 C1350,615 1350,530 1215,505";
+  "M915,590 C1060,600 1200,640 1290,710 C1370,775 1360,880 1300,990";
 
 /** phones: one ribbon under the shoulders (never across the face) */
 const HERO_RIBBON_M =
@@ -18,7 +20,6 @@ const EXPERIENCE: [string, string][] = [
   ["Software Engineering", "Provo CAPS"],
   ["Intern", "Doing Business Intelligently"],
   ["Timpview High School", "Graduating 2027"],
-  ["Based in", "Provo, Utah"],
 ];
 
 const DOT = <span className="dot-accent">.</span>;
@@ -44,8 +45,6 @@ export default function HeroScene({ reprise = false }: { reprise?: boolean }) {
       <div className="wk-hero-field" aria-hidden="true">
         <Ribbon
           path={HERO_RIBBON}
-          text="jeffrey Hamilton"
-          textStart="4%"
           strands={7}
           spread={3.4}
           className="wk-hero-ribbon"
@@ -88,9 +87,6 @@ export default function HeroScene({ reprise = false }: { reprise?: boolean }) {
         >
           <GatherText text="Jeffrey Hamilton" seed={reprise ? 7 : 1} />
         </Title>
-        <p className="wk-sub" data-intro={reprise ? undefined : "support"}>
-          <Words text="Software developer" />
-        </p>
         <span
           className="rule-accent wk-rule"
           aria-hidden="true"

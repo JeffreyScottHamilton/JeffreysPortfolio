@@ -254,9 +254,7 @@ export default function CertOrbit({ still = false }: { still?: boolean }) {
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <polyline
-          points={`${ARC[0][0] * 14.4 - 60},${ARC[0][1] - 52} ${points}`}
-        />
+        <polyline points={points} />
       </svg>
       {still ? (
         <span className="wk-orbit-label" aria-hidden="true">

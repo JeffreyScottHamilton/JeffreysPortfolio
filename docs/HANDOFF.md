@@ -142,3 +142,10 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - Desktop hero copy is vertically centred (`.wk-hero` is a flex column; copy padding 104px top / 112px bottom).
 - Subtitle is just "Software developer"; "Based in · Provo, Utah" is the last item in the experience strip.
 - The scroll arrow (`.wk-selected`) is removed, along with its selectors in WorkMode.tsx and Finale.ts.
+
+## Hero round 2 (threads, closer portrait, location to contact)
+- Desktop ribbons rerouted: two threads start behind the portrait (`.wk-hero-field` has a radial mask over the torso, ≥1025px) and run down off the hero. The "jeffrey Hamilton" path text is gone from the hero.
+- Portrait moved left (left 28% / right 16%); the certificate arc follows via `.wk-orbit { transform: translateX(-7%) }` at ≥1025px.
+- Bigger beads (14px). The leader segment from "11 certificates" is removed; the label sits beside the first bead.
+- Removed the "Software developer" subtitle (and `.wk-sub` from the dissolve lists). The red rule stays.
+- "Provo, Utah" left the experience strip; it is now `.wk-contact-where` under the contact icons.

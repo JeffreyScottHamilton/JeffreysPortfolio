@@ -28,7 +28,6 @@ const FIN_SNAP = FIN_HOLD + (1 - FIN_HOLD) * 0.4;
 /** Hero text that dissolves into dots and flies into the Plainkit card when the set piece starts. */
 const HERO_TEXT = [
   ".wk-title",
-  ".wk-sub",
   ":scope > .wk-hero-copy > .wk-rule",
   ".wk-statement",
   ".wk-orbit-label",

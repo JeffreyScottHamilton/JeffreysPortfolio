@@ -72,6 +72,7 @@ export default function Contact() {
             </li>
           ))}
         </ul>
+        <p className="wk-contact-where wk-scatter">Provo, Utah</p>
       </div>
     </section>
   );
