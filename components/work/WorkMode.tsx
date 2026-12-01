@@ -31,8 +31,6 @@ const HERO_TEXT = [
   ".wk-sub",
   ":scope > .wk-hero-copy > .wk-rule",
   ".wk-statement",
-  ".wk-kinds",
-  ".wk-selected > span",
   ".wk-orbit-label",
   ".wk-experience ul",
 ].join(", ");

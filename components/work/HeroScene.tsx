@@ -33,22 +33,12 @@ function Statement({ ghost = false }: { ghost?: boolean }) {
   );
 }
 
-function Kinds() {
-  return (
-    <p className="wk-kinds">
-      <Words text="Browser tools" end={DOT} /> <Words text="Desktop apps" end={DOT} />{" "}
-      <Words text="Games" end={DOT} />
-    </p>
-  );
-}
-
+/** a quiet scroll cue: just the arrow (the board's own heading names it) */
 function SelectedLabel() {
   return (
     <>
-      <span>
-        <Words text="Selected work" />
-      </span>
-      <ArrowDown size={20} aria-hidden="true" />
+      <span className="sr-only">Selected work</span>
+      <ArrowDown size={22} aria-hidden="true" />
     </>
   );
 }
@@ -121,15 +111,13 @@ export default function HeroScene({ reprise = false }: { reprise?: boolean }) {
             {/* Same frame as the live hero, but the statement text is drawn via
                 CSS so the decorative copy never duplicates real page text. */}
             <Statement ghost />
-            <Kinds />
-            <span className="wk-selected">
+            <span className="wk-selected" aria-hidden="true">
               <SelectedLabel />
             </span>
           </div>
         ) : (
           <div data-intro="support">
             <Statement />
-            <Kinds />
             <a className="wk-selected" href="#projects">
               <SelectedLabel />
             </a>

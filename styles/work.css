@@ -83,28 +83,38 @@
   max-width: 12.5em;
   letter-spacing: -0.005em;
 }
-.mode-work .wk-kinds {
-  margin-top: 1rem;
-  font-style: italic;
-  font-size: clamp(1.1rem, 1.6vw, 1.55rem);
-  color: var(--ink);
-}
-.mode-work .wk-kinds .dot-accent {
-  margin-right: 0.2em;
-}
 .mode-work .wk-selected {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   margin-top: 2.6rem;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  font-style: italic;
-  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  margin-left: -11px; /* the arrow lines up with the text above */
   text-decoration: none;
+  color: var(--ink-2);
+  transition: color 0.2s;
+}
+.mode-work .wk-selected:hover,
+.mode-work .wk-selected:focus-visible {
   color: var(--ink);
 }
 .mode-work .wk-selected svg {
   transition: transform 0.25s var(--ease-out);
+}
+/* a slow nudge downward while the hero rests */
+@media (prefers-reduced-motion: no-preference) {
+  .mode-work .wk-hero .wk-selected svg {
+    animation: wk-cue 2.4s var(--ease-out) 1.5s infinite;
+  }
+  .mode-work .wk-selected:hover svg {
+    animation: none;
+  }
+}
+@keyframes wk-cue {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(5px); }
 }
 @media (hover: hover) {
   .mode-work .wk-selected:hover svg {
@@ -947,14 +957,10 @@
     font-size: clamp(1.3rem, 5.9vw, 1.6rem);
     line-height: 1.08;
   }
-  .mode-work .wk-kinds {
-    margin-top: 0.35rem;
-    font-size: 1rem;
-  }
-  /* "Selected work" shares the certificates' label line, at the right */
+  /* the scroll cue shares the certificates' label line, at the right */
   .mode-work .wk-selected {
     position: absolute;
-    right: 0;
+    right: -11px;
     top: calc(100% + 0.7rem);
     min-height: 40px;
     margin-top: 0;

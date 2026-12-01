@@ -135,3 +135,4 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - **Snap:** desktop Journey ScrollTrigger snaps to the nearest chapter (direction-biased) after you stop; phones use CSS `scroll-snap-type: y proximity` on explore (only settles near a section, no JS on scroll).
 - **Phone perf:** mini-year canvases 800 dots, cached ink colour (no `getComputedStyle` per frame), glyph font cached, settle threshold 0.002. Tighter gap before Contact on phones.
 - **Cursor swirl toned down** (`components/shared/swirl.ts`): displacement `SWIRL_T` 0.022 / `SWIRL_CAP` 4.5 px (was 0.05 / 10), and the page fluid decays faster (`velocityTau` 0.28 s, `dyeTau` 1 s, curl 18). The portrait's own engine is unchanged.
+- **Hero trimmed:** removed the "Browser tools. Desktop apps. Games." line and the "Selected work" text; the cue is now just a gently nudging arrow (`.wk-selected`, sr-only label). Dissolve/finale selectors updated in `WorkMode.tsx` and `Finale.ts`.
