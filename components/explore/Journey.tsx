@@ -8,7 +8,6 @@ import {
 } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Ribbon from "@/components/shared/Ribbon";
 import { GLYPHS, usePortfolio } from "@/components/shared/context";
 import { contact, journey } from "@/content/portfolio";
 import { gallery, lifeVideo } from "@/content/media";
@@ -378,18 +377,6 @@ export default function Journey() {
       <div className="x-j-stage">
         {stage ? (
           <div className="x-j-year" aria-hidden="true">
-            <div className="x-j-orbit">
-              <Ribbon
-                className="x-orbit"
-                viewBox="0 0 1000 900"
-                path="M70,560 C40,330 300,170 560,150 C800,130 975,210 985,430 C995,650 820,820 560,835 C330,850 130,800 70,560 Z"
-                text="jeffrey, hamilton,"
-                textStart="6%"
-                tone="dark"
-                strands={5}
-                spread={4}
-              />
-            </div>
             <canvas ref={canvas} className="x-j-canvas" />
           </div>
         ) : null}

@@ -620,9 +620,6 @@ export default function PhotoWave({
       className={`photo-wave ${className}`}
       data-gallery=""
     >
-      <figcaption className="photo-wave-label">
-        Lately — the last couple of years
-      </figcaption>
       <div className="photo-wave-tilt">
         <div className="photo-wave-view" onClick={onPhotoClick}>
           {/* src/alt are driven imperatively after mount (current photo) */}

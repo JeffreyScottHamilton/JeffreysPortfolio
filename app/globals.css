@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Shared foundation: tokens, base, header, intro, ribbon, sweep.
+   Shared foundation: tokens, base, header, intro, sweep.
    Mode-specific styles live in styles/work.css and styles/explore.css.
    ========================================================================== */
 :root {
@@ -379,33 +379,6 @@ html[data-boot~="intro"] .portfolio:not(.hydrated) main {
 }
 .gather-ch {
   display: inline-block;
-}
-
-/* -------------------------------------------------------------- ribbon */
-.ribbon {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
-.ribbon-text {
-  font-family: var(--font);
-  font-style: italic;
-  font-size: 26px;
-  letter-spacing: 0.04em;
-  opacity: 0.85;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ribbon-flow .ribbon-strand {
-    animation: ribbon-flow var(--rb-speed, 20s) linear infinite;
-  }
-}
-@keyframes ribbon-flow {
-  to {
-    stroke-dashoffset: -240;
-  }
 }
 
 /* --------------------------------------------------------------- sweep */

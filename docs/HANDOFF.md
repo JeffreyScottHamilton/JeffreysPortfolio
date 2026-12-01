@@ -161,3 +161,10 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - Bead tooltip shows only the certificate name in a small pill (date kept in the aria-label).
 - Small "Certificates" caption at the arc's left end (desktop) / above the bead row (phone); added to the hero dissolve and finale lists.
 - Portrait bigger (left 30%, right 8%, top 132px, bottom 40px); arc raised 20px; name and statement larger and moved right (padding-left gutter + 3vw).
+
+## About page cleanup (ribbons, caption, bigger hero)
+- Removed the red/white/blue ribbon threads from the About page: the hero (Arrival), the year orbit with the "jeffrey, hamilton," text (Journey) and the contact ending. The contact pin timeline is now a plain 1-unit spacer (it only animated the ribbons).
+- Nothing uses `components/shared/Ribbon.tsx` any more, so it and its `.ribbon` CSS in globals.css were deleted. (Work's Finale/WorkMode still query `svg.ribbon`; those queries now return nothing, which is harmless.)
+- Dropped the photo caption "Lately — the last couple of years" (the `.photo-wave-label` style stays because LifeVideo uses it for the video title).
+- About hero title is now `clamp(3.4rem, 8vw, 7.6rem)`, the same as Work; the name and lead lines are 15% larger.
+- The dotted canvas ellipse around the year (yearField "surplus" particles) is kept: it is part of the dot animation, not a ribbon.

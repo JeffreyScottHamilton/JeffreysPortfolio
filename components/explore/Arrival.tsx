@@ -2,7 +2,6 @@
 import { ArrowDown } from "lucide-react";
 import GatherText from "@/components/shared/GatherText";
 import Portrait from "@/components/shared/Portrait";
-import Ribbon from "@/components/shared/Ribbon";
 
 /**
  * The Explore opening. `replica` renders the identical frame (no ids, hidden
@@ -20,20 +19,6 @@ export default function Arrival({ replica = false }: { replica?: boolean }) {
         : { id: "top", "data-map": "hero", className: "x-arrival" })}
     >
       <div className="x-arrival-art" {...intro("portrait")}>
-        <Ribbon
-          className="x-arrival-ribbon"
-          path="M520,720 C600,660 680,720 780,780 C940,860 1180,860 1460,690"
-          tone="dark"
-          strands={7}
-          spread={3.6}
-        />
-        <Ribbon
-          className="x-arrival-ribbon"
-          path="M1180,410 C1270,420 1360,360 1440,300"
-          tone="dark"
-          strands={6}
-          spread={3}
-        />
         <div className="x-arrival-portrait">
           <Portrait tone="dark" variant="halftone" framing="bust" interactive assemble={!replica} />
         </div>

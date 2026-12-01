@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
-import Ribbon from "@/components/shared/Ribbon";
 import { usePortfolio } from "@/components/shared/context";
 import { DotMorph, norm, play } from "@/components/shared/dotText";
 import { inertia } from "@/components/shared/inertia";
@@ -198,16 +197,8 @@ export default function Contact() {
         onLeaveBack: () => vIn.follow(0),
       });
       tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
-      // the ribbons (not text) hand over as before; the copy is carried by dots
-      tl.to({}, { duration: 0.1 })
-        .to(".x-contact-ribbon", { autoAlpha: 0, y: -24, duration: 0.14 }, 0.1)
-        .fromTo(
-          ".x-arrival-replica .x-arrival-ribbon",
-          { autoAlpha: 0 },
-          { autoAlpha: 1, duration: 0.3, immediateRender: true },
-          0.42,
-        )
-        .to({}, { duration: 0.24 }, 0.76);
+      // the copy is carried by dots; the timeline only sets the pin's length
+      tl.to({}, { duration: 1 });
       ScrollTrigger.create({
         trigger: el,
         start: "top top",
@@ -256,13 +247,6 @@ export default function Contact() {
             <Arrival replica />
           </div>
           <div className="x-contact-main">
-            <Ribbon
-              className="x-contact-ribbon"
-              path="M120,770 C260,860 560,890 860,860 C1100,836 1300,800 1420,720"
-              tone="dark"
-              strands={6}
-              spread={3.4}
-            />
             <div className="x-contact-copy">
               <h2 id="contact-title" className="x-c-title">
                 <span className="sr-only">Still curious.</span>

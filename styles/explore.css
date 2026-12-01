@@ -31,16 +31,13 @@
   height: calc(100% - 28px);
   pointer-events: auto;
 }
-.mode-explore .x-arrival-ribbon {
-  z-index: 1;
-}
 .mode-explore .x-arrival-copy {
   position: relative;
   z-index: 2;
   max-width: min(44%, 640px);
 }
 .mode-explore .x-arrival-title {
-  font-size: var(--t-display);
+  font-size: clamp(3.4rem, 8vw, 7.6rem);
   font-weight: 400;
   line-height: 0.98;
   letter-spacing: -0.035em;
@@ -52,7 +49,7 @@
 .mode-explore .x-arrival-who,
 .mode-explore .x-arrival-lead {
   font-style: italic;
-  font-size: var(--t-sub);
+  font-size: calc(var(--t-sub) * 1.15);
   letter-spacing: 0.06em;
   line-height: 1.3;
 }
@@ -128,17 +125,6 @@
   height: 72%;
   color: var(--ink);
   font-family: var(--font);
-}
-.mode-explore .x-j-orbit {
-  position: absolute;
-  left: -10%;
-  right: -34%;
-  top: 9%;
-  bottom: 3%;
-  opacity: 0.5;
-}
-.mode-explore .x-j-orbit .ribbon-text {
-  font-size: 26px;
 }
 .mode-explore .is-stage .x-j-chapters {
   grid-column: 1;
@@ -473,9 +459,6 @@
   z-index: 2;
   pointer-events: none;
 }
-.mode-explore .x-contact-ribbon {
-  z-index: 1;
-}
 .mode-explore .x-contact-copy {
   position: relative;
   z-index: 3;
@@ -624,9 +607,6 @@
     top: 2%;
     width: 112%;
     height: 90%;
-  }
-  .mode-explore .x-j-orbit {
-    display: none;
   }
   .mode-explore .is-stage .x-j-frame {
     grid-column: 2;
@@ -780,9 +760,6 @@
     inset: auto;
     order: 1;
     min-height: 0;
-  }
-  .mode-explore .x-contact-ribbon {
-    display: none;
   }
   .mode-explore .x-contact-copy {
     max-width: none;
