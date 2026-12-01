@@ -1,56 +1,12 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { usePortfolio } from "@/components/shared/context";
-import {
-  ArrowUpRight,
-  Box,
-  Bot,
-  Code,
-  Coffee,
-  DraftingCompass,
-  Film,
-  Gamepad2,
-  SquarePlay,
-  Sparkles,
-  SquareTerminal,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { certificates } from "@/content/portfolio";
 import Words from "./Words";
 
-/** Small quadcopter glyph (lucide 0.468 has no drone icon). */
-function DroneIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="9" y="10" width="6" height="4.5" rx="1.4" />
-      <path d="M9 11 6 8M15 11l3-3M9 13.5 6 16.5M15 13.5l3 3" />
-      <path d="M3 7.5h6M15 7.5h6M3 17h6M15 17h6" />
-    </svg>
-  );
-}
-
-const ICONS: Record<string, ReactNode> = {
-  "computer-programming-1": <Code size={20} aria-hidden="true" />,
-  "computer-programming-2-java": <Coffee size={20} aria-hidden="true" />,
-  "game-development-fundamentals": <Gamepad2 size={20} aria-hidden="true" />,
-  "digital-media-1": <SquarePlay size={20} aria-hidden="true" />,
-  "digital-media-2": <Film size={20} aria-hidden="true" />,
-  "robotics-1": <Bot size={20} aria-hidden="true" />,
-  "unmanned-aerial-systems": <DroneIcon />,
-  "cad-architectural-design-1": <Box size={20} aria-hidden="true" />,
-  "architectural-design-2": <DraftingCompass size={20} aria-hidden="true" />,
-  "claude-101": <Sparkles size={20} aria-hidden="true" />,
-  "claude-code-101": <SquareTerminal size={20} aria-hidden="true" />,
-};
+/** each certificate is a bead on the dotted arc (the page's own dot language) */
+const BEAD = <span className="wk-cert-bead" aria-hidden="true" />;
 
 /**
  * Drag-and-fling for the certificate icons: grab one, throw it, and it
@@ -347,7 +303,7 @@ export default function CertOrbit({ still = false }: { still?: boolean }) {
               style={style}
             >
               {still ? (
-                <span className="wk-cert-btn">{ICONS[c.id]}</span>
+                <span className="wk-cert-btn">{BEAD}</span>
               ) : (
                 <a
                   className="wk-cert-btn"
@@ -356,7 +312,7 @@ export default function CertOrbit({ still = false }: { still?: boolean }) {
                   rel="noopener noreferrer"
                   aria-label={`${c.title} certificate, ${c.date}`}
                 >
-                  {ICONS[c.id]}
+                  {BEAD}
                   {tip}
                 </a>
               )}

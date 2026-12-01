@@ -33,7 +33,6 @@ const HERO_TEXT = [
   ".wk-statement",
   ".wk-orbit-label",
   ".wk-experience ul",
-  ".wk-selected > svg",
   ".wk-cert-btn",
 ].join(", ");
 /** the contact's text and icons besides the title (become the above) */

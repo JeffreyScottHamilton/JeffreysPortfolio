@@ -24,6 +24,9 @@
   min-height: max(100dvh, 720px);
   overflow: clip;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .mode-work .wk-hero-field {
   position: absolute;
@@ -47,7 +50,8 @@
 .mode-work .wk-hero-copy {
   position: relative;
   z-index: 3;
-  padding: 150px var(--gutter) 120px;
+  /* top clears the header, bottom clears the experience strip */
+  padding: 104px var(--gutter) 112px;
   max-width: 46%;
   min-width: 560px;
 }
@@ -83,45 +87,6 @@
   max-width: 12.5em;
   letter-spacing: -0.005em;
 }
-.mode-work .wk-selected {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  margin-top: 2.6rem;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  margin-left: -11px; /* the arrow lines up with the text above */
-  text-decoration: none;
-  color: var(--ink-2);
-  transition: color 0.2s;
-}
-.mode-work .wk-selected:hover,
-.mode-work .wk-selected:focus-visible {
-  color: var(--ink);
-}
-.mode-work .wk-selected svg {
-  transition: transform 0.25s var(--ease-out);
-}
-/* a slow nudge downward while the hero rests */
-@media (prefers-reduced-motion: no-preference) {
-  .mode-work .wk-hero .wk-selected svg {
-    animation: wk-cue 2.4s var(--ease-out) 1.5s infinite;
-  }
-  .mode-work .wk-selected:hover svg {
-    animation: none;
-  }
-}
-@keyframes wk-cue {
-  0%, 60%, 100% { transform: none; }
-  30% { transform: translateY(5px); }
-}
-@media (hover: hover) {
-  .mode-work .wk-selected:hover svg {
-    transform: translateY(4px);
-  }
-}
-
 /* experience strip */
 .mode-work .wk-experience {
   position: absolute;
@@ -242,28 +207,37 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1.5px solid var(--ink-2);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-radius: 50%;
   color: var(--ink);
   text-decoration: none;
+}
+/* a bead on the dotted arc: a solid dot with a faint ring that wakes on hover */
+.mode-work .wk-cert-bead {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px color-mix(in srgb, var(--ink) 22%, transparent);
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.25s ease,
-    transform 0.2s var(--ease-out);
+    transform 0.25s var(--ease-out),
+    background-color 0.2s ease,
+    box-shadow 0.25s ease;
 }
 @media (hover: hover) {
-  .mode-work a.wk-cert-btn:hover {
-    border-color: var(--ink);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent),
-      0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
-    transform: translateY(-2px);
+  .mode-work a.wk-cert-btn:hover .wk-cert-bead {
+    transform: scale(1.5);
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--ink);
   }
 }
 .mode-work a.wk-cert-btn:focus-visible {
-  border-radius: 10px;
-  border-color: var(--ink);
+  border-radius: 50%;
 }
+.mode-work a.wk-cert-btn:focus-visible .wk-cert-bead {
+  transform: scale(1.5);
+  background: var(--accent);
+}
+
 .mode-work .wk-cert-tip {
   position: absolute;
   left: 50%;
@@ -957,15 +931,6 @@
     font-size: clamp(1.3rem, 5.9vw, 1.6rem);
     line-height: 1.08;
   }
-  /* the scroll cue shares the certificates' label line, at the right */
-  .mode-work .wk-selected {
-    position: absolute;
-    right: -11px;
-    top: calc(100% + 0.7rem);
-    min-height: 40px;
-    margin-top: 0;
-    font-size: 1rem;
-  }
   .mode-work .wk-hero-copy > div {
     position: relative;
   }
@@ -1006,7 +971,8 @@
   }
   .mode-work .wk-orbit-icons {
     display: flex;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
@@ -1014,8 +980,9 @@
     padding: 2px max(var(--gutter), env(safe-area-inset-right)) 4px
       max(var(--gutter), env(safe-area-inset-left));
     scroll-padding-inline: var(--gutter);
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+    /* the same dotted thread as the desktop arc, strung through the beads */
+    background: radial-gradient(circle, var(--ink-3, var(--ink-2)) 1px, transparent 1.4px)
+      0 calc(50% - 1px) / 6px 6px repeat-x content-box;
   }
   .mode-work .wk-orbit-icons::-webkit-scrollbar {
     display: none;
@@ -1025,7 +992,7 @@
     flex: none;
     left: auto !important;
     top: auto !important;
-    width: 40px;
+    width: 32px;
     height: 40px;
     transform: none;
     scroll-snap-align: start;
@@ -1033,13 +1000,8 @@
     cursor: default;
   }
   .mode-work .wk-cert-btn {
-    width: 40px;
+    width: 32px;
     height: 40px;
-    border-radius: 9px;
-  }
-  .mode-work .wk-cert-btn svg {
-    width: 18px;
-    height: 18px;
   }
   .mode-work .wk-cert-tip {
     display: none;
@@ -1192,6 +1154,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mode-work .wk-cert-btn,
+  .mode-work .wk-cert-bead,
   .mode-work .wk-cert-tip,
   .mode-work .wk-contact-tip,
   .mode-work .wk-contact-links a {

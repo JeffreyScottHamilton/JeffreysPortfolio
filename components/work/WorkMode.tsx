@@ -35,7 +35,7 @@ const HERO_TEXT = [
   ".wk-experience ul",
 ].join(", ");
 /** Hero icons that dissolve into dots streaming into the face. */
-const HERO_ICONS = [".wk-selected > svg", ".wk-cert-btn"].join(", ");
+const HERO_ICONS = ".wk-cert-btn";
 /** progress window (of the hero pin) of the icons' dissolve */
 const ICONS_END = 0.08;
 /** Contact text that forms from the contact portrait's dots as it arrives. */

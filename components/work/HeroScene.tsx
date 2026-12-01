@@ -1,5 +1,4 @@
 "use client";
-import { ArrowDown } from "lucide-react";
 import GatherText from "@/components/shared/GatherText";
 import Portrait from "@/components/shared/Portrait";
 import Ribbon from "@/components/shared/Ribbon";
@@ -19,6 +18,7 @@ const EXPERIENCE: [string, string][] = [
   ["Software Engineering", "Provo CAPS"],
   ["Intern", "Doing Business Intelligently"],
   ["Timpview High School", "Graduating 2027"],
+  ["Based in", "Provo, Utah"],
 ];
 
 const DOT = <span className="dot-accent">.</span>;
@@ -30,16 +30,6 @@ function Statement({ ghost = false }: { ghost?: boolean }) {
       <br />
       <Words text="things you can use" ghost={ghost} end={DOT} />
     </p>
-  );
-}
-
-/** a quiet scroll cue: just the arrow (the board's own heading names it) */
-function SelectedLabel() {
-  return (
-    <>
-      <span className="sr-only">Selected work</span>
-      <ArrowDown size={22} aria-hidden="true" />
-    </>
   );
 }
 
@@ -99,7 +89,7 @@ export default function HeroScene({ reprise = false }: { reprise?: boolean }) {
           <GatherText text="Jeffrey Hamilton" seed={reprise ? 7 : 1} />
         </Title>
         <p className="wk-sub" data-intro={reprise ? undefined : "support"}>
-          <Words text="Software developer / Provo, Utah" />
+          <Words text="Software developer" />
         </p>
         <span
           className="rule-accent wk-rule"
@@ -111,16 +101,10 @@ export default function HeroScene({ reprise = false }: { reprise?: boolean }) {
             {/* Same frame as the live hero, but the statement text is drawn via
                 CSS so the decorative copy never duplicates real page text. */}
             <Statement ghost />
-            <span className="wk-selected" aria-hidden="true">
-              <SelectedLabel />
-            </span>
           </div>
         ) : (
           <div data-intro="support">
             <Statement />
-            <a className="wk-selected" href="#projects">
-              <SelectedLabel />
-            </a>
           </div>
         )}
       </div>

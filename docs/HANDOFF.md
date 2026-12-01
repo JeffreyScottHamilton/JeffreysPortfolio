@@ -136,3 +136,9 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - **Phone perf:** mini-year canvases 800 dots, cached ink colour (no `getComputedStyle` per frame), glyph font cached, settle threshold 0.002. Tighter gap before Contact on phones.
 - **Cursor swirl toned down** (`components/shared/swirl.ts`): displacement `SWIRL_T` 0.022 / `SWIRL_CAP` 4.5 px (was 0.05 / 10), and the page fluid decays faster (`velocityTau` 0.28 s, `dyeTau` 1 s, curl 18). The portrait's own engine is unchanged.
 - **Hero trimmed:** removed the "Browser tools. Desktop apps. Games." line and the "Selected work" text; the cue is now just a gently nudging arrow (`.wk-selected`, sr-only label). Dissolve/finale selectors updated in `WorkMode.tsx` and `Finale.ts`.
+
+## Hero polish (beads, centring, location)
+- Certificates are now beads on the dotted arc (`.wk-cert-bead`): ink dot with a thin ring; hover/focus grows it and turns it accent. Lucide icons and the drone glyph are gone. On phone all 11 sit on one dotted thread (32px-wide hit areas).
+- Desktop hero copy is vertically centred (`.wk-hero` is a flex column; copy padding 104px top / 112px bottom).
+- Subtitle is just "Software developer"; "Based in · Provo, Utah" is the last item in the experience strip.
+- The scroll arrow (`.wk-selected`) is removed, along with its selectors in WorkMode.tsx and Finale.ts.
