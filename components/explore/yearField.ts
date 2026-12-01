@@ -75,6 +75,7 @@ export class YearField {
   private W = 0;
   private H = 0;
   private dpr = 1;
+  private ink = "";
   private family = "sans-serif";
   private ready = false;
   private destroyed = false;
@@ -441,6 +442,7 @@ export class YearField {
 
   private kick() {
     if (!this.ready || this.destroyed || this.raf) return;
+    this.ink = ""; // re-read the theme colour once per run, not every frame
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.tick);
   }
@@ -453,8 +455,9 @@ export class YearField {
     const k = 1 - Math.exp(-dt / this.o.tau);
     this.b += (this.bT - this.b) * k;
     this.t += (this.tT - this.t) * k;
-    if (Math.abs(this.bT - this.b) < 0.0008) this.b = this.bT;
-    if (Math.abs(this.tT - this.t) < 0.0008) this.t = this.tT;
+    // settle once the remaining motion is well under a pixel
+    if (Math.abs(this.bT - this.b) < 0.002) this.b = this.bT;
+    if (Math.abs(this.tT - this.t) < 0.002) this.t = this.tT;
     const handing = !!this.hand && this.b > 0 && this.b < 1;
     if ((this.visible || handing || this.hActive) && (this.b !== this.drawnB || this.t !== this.drawnT))
       this.draw();
@@ -493,7 +496,8 @@ export class YearField {
     const by = this.ty[k1];
     const br = this.tr[k1];
     const ba = this.tacc[k1];
-    const ink = getComputedStyle(this.canvas).color || "#f4f1ea";
+    // reading computed style forces a style pass; mid-scroll that costs frames
+    const ink = (this.ink ||= getComputedStyle(this.canvas).color || "#f4f1ea");
     const paths = [new Path2D(), new Path2D(), new Path2D()];
     const glyphs: [number, number, number, string, number][] = [];
     const diag = Math.hypot(W, H);
@@ -508,7 +512,7 @@ export class YearField {
       if (e2 > 0 && e2 < 1) {
         const dx = bx[i] - ax[i];
         const dy = by[i] - ay[i];
-        const s = Math.sin(Math.PI * e2) * this.curl[i] * 0.22;
+        const s = Math.sin(Math.PI * e2) * this.curl[i] * 0.12;
         x += -dy * s;
         y += dx * s;
       }
@@ -521,7 +525,7 @@ export class YearField {
         const ly = this.ly[i] * H;
         const dx = x - lx;
         const dy = y - ly;
-        const s = Math.sin(Math.PI * Math.min(1, p)) * this.curl[i] * 0.18;
+        const s = Math.sin(Math.PI * Math.min(1, p)) * this.curl[i] * 0.12;
         x = lx + dx * e - dy * s;
         y = ly + dy * e + dx * s;
         const dist = Math.hypot(dx, dy) / diag;
@@ -562,9 +566,12 @@ export class YearField {
       ctx.fillStyle = ink;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      let font = "";
       for (const [x, y, r, ch, a] of glyphs) {
         ctx.globalAlpha = fade * a;
-        ctx.font = `italic 500 ${Math.max(9, r * 7)}px ${this.family}`;
+        // whole-pixel sizes: setting ctx.font re-parses it, so skip repeats
+        const f = `italic 500 ${Math.max(9, Math.round(r * 7))}px ${this.family}`;
+        if (f !== font) ctx.font = font = f;
         ctx.fillText(ch, x, y);
       }
     }

@@ -127,3 +127,10 @@ Supporting changes:
 - The poster `<img>` stays inside `.photo-wave-view`, so Contact's photo → face dot morph still works.
 
 Tests: the two gallery tests skip once the video is ready, and the life-video test (nothing loads before play; it plays; it pauses off-screen) skips until then.
+
+## Mobile feel + speed pass (Dec 2026)
+- **Previews are now `.webp`** (`public/previews/<id>.webp`, max 1600px wide, q≈82); `content/portfolio.ts` points there. Add new previews as WebP. Total 5.2 MB → 0.86 MB. Row strip images are `loading="lazy"` (otherwise React preloads every one).
+- **Calmer wobble:** `DRIFT` halved in `dotText.ts` / `chapterDots.ts`, lower in `HalftoneMorph.ts`; the curl field turns at 0.4× scroll speed. Year-morph curl 0.12.
+- **Longer glide:** `TAU` 0.5 s in `components/shared/inertia.ts`.
+- **Snap:** desktop Journey ScrollTrigger snaps to the nearest chapter (direction-biased) after you stop; phones use CSS `scroll-snap-type: y proximity` on explore (only settles near a section, no JS on scroll).
+- **Phone perf:** mini-year canvases 800 dots, cached ink colour (no `getComputedStyle` per frame), glyph font cached, settle threshold 0.002. Tighter gap before Contact on phones.

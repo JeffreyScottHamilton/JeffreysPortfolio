@@ -11,7 +11,7 @@
  */
 
 /** seconds */
-export const TAU = 0.35;
+export const TAU = 0.5;
 
 export type Inertia = {
   /** glide toward p (snaps when the jump is larger than `snap`) */

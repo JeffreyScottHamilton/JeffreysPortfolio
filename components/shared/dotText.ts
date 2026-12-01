@@ -84,7 +84,8 @@ export function flight(
   let y = m * m * y0 + 2 * m * e * cy + e * e * y1;
   const mo = Math.sin(Math.PI * e);
   if (mo > 0.001 && drift) {
-    const [qx, qy] = curl(x, y, time);
+    // the field turns slowly with the scroll: a lazy drift, not a shimmer
+    const [qx, qy] = curl(x, y, time * 0.4);
     x += qx * drift * mo;
     y += qy * drift * mo;
   }
@@ -746,7 +747,7 @@ const STAG = 0.28; // spread of departures
 const FLY = 0.56; // share of the morph one dot spends flying
 const IN_START = 0.88; // target DOM text starts to show
 const DOT_OUT = 0.92; // dots start to fade under it
-const DRIFT = 7;
+const DRIFT = 3.5;
 
 const isText = (s: Side): s is { text: HTMLElement[]; hide?: boolean } => "text" in s;
 const isPic = (s: Side): s is { picture: HTMLElement; hide?: boolean; pick?: "img" | "canvas" } => "picture" in s;

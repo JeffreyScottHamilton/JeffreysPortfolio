@@ -93,6 +93,7 @@ function Strip({ p }: { p: Project }) {
       <img
         src={p.preview.src}
         alt={`${p.preview.alt}. ${p.description}`}
+        loading="lazy"
         decoding="async"
         style={{ objectPosition: FOCUS[p.id] ?? p.preview.focal }}
       />

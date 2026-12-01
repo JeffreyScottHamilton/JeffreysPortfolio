@@ -49,7 +49,7 @@ const B_STAG = 0.3;
 const B_FLY = 0.52;
 const B_IN = 0.86;
 const B_DOT_OUT = 0.9;
-const DRIFT = 7;
+const DRIFT = 3.5;
 
 /** Opacity of chapter k's DOM text for build b and chapter position t. */
 export function chapterAlpha(k: number, b: number, t: number, last: number) {

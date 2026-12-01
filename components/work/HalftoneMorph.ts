@@ -77,7 +77,7 @@ const ROW_DUR = 0.07;
 const PK0 = 0.625; // front delay range [PK0, 1] -> M ≈ 0.5..1
 
 const SPREAD = 0.8; // share of the morph spent sweeping the front across
-const DRIFT = 4.5; // px, peak ink-flow drift
+const DRIFT = 2.5; // px, peak ink-flow drift
 const FRINGE = 1.6; // px, peak red/cyan offset
 const RAD = 12; // card corner radius
 
@@ -149,7 +149,7 @@ void main() {
   float mo = sin(3.14159265 * e);
   float glyph = step(2.0, a_dh.y);
   float h = a_dh.y - 2.0 * glyph;
-  vec2 g = grad(a_p1, u_M);
+  vec2 g = grad(a_p1, u_M * 0.4); // slow turn: a drift, not a shimmer
   vec2 cu = vec2(g.y, -g.x) / 0.05;
   vec2 pos = mix(a_p0, a_p1, ee) + cu * u_amp * mo;
   vec2 st = stir(pos);

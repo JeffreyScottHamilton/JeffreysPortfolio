@@ -714,12 +714,12 @@
     display: contents;
   }
   .mode-explore .is-stack .x-chapter {
-    padding: 44px max(var(--gutter), env(safe-area-inset-right)) 28px
+    padding: 52px max(var(--gutter), env(safe-area-inset-right)) 28px
       max(var(--gutter), env(safe-area-inset-left));
   }
   .mode-explore .is-stack .x-chapter:nth-child(1) {
     order: 1;
-    padding-top: 28px;
+    padding-top: 40px;
   }
   .mode-explore .is-stack .x-chapter:nth-child(2) {
     order: 2;
@@ -738,7 +738,7 @@
   }
   .mode-explore .is-stack .x-chapter:nth-child(4) {
     order: 5;
-    padding-bottom: 40px;
+    padding-bottom: 20px;
   }
   .mode-explore .x-mini-canvas {
     width: min(100%, 320px);
@@ -786,7 +786,7 @@
   }
   .mode-explore .x-contact-copy {
     max-width: none;
-    padding: 72px max(var(--gutter), env(safe-area-inset-right)) 40px
+    padding: 36px max(var(--gutter), env(safe-area-inset-right)) 40px
       max(var(--gutter), env(safe-area-inset-left));
   }
   .mode-explore .x-c-title {
@@ -812,6 +812,26 @@
   }
   .mode-explore .x-yt-row {
     flex-direction: column;
+  }
+}
+
+/* phones: let go near a chapter and the page settles on it (proximity, so
+   free scrolling through long text is never fought; no JS on scroll) */
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  :root[data-mode="explore"] {
+    scroll-snap-type: y proximity;
+  }
+  .mode-explore .x-arrival,
+  .mode-explore .is-stack .x-chapter,
+  .mode-explore .is-stack .x-j-frame,
+  .mode-explore .x-contact-main,
+  .mode-explore .x-contact .x-reprise {
+    scroll-snap-align: start;
+  }
+  .mode-explore .is-stack .x-chapter,
+  .mode-explore .is-stack .x-j-frame,
+  .mode-explore .x-contact-main {
+    scroll-margin-top: calc(var(--header-h) - 28px);
   }
 }
 

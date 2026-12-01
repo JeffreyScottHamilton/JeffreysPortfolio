@@ -115,7 +115,7 @@ function MiniYear({ spec, label }: { spec: YearSpec; label: string }) {
         try {
           field = new YearField(c, {
             years: [spec],
-            count: 1500,
+            count: 800, // a ~320×110 canvas reads as a full year at this count; phones scroll smoother
             fill: 0.9,
             boxW: 0.94,
             boxH: 0.74,
@@ -267,6 +267,26 @@ export default function Journey() {
       trigger: el,
       start: "top bottom",
       end: "bottom bottom",
+      // let go between two years and it settles on one: the next year when
+      // you were heading that way and got a third of the way, else back
+      snap: {
+        snapTo: (v: number, self?: ScrollTrigger) => {
+          if (!self) return v;
+          const vh = window.innerHeight;
+          const total = self.end - self.start;
+          const R = total - vh;
+          const s = v * total;
+          if (R <= 0 || s < vh * 0.6 || s >= total) return v;
+          const raw = clamp01((s - vh) / R) * LAST;
+          const k0 = Math.floor(raw);
+          const f = raw - k0;
+          const k = self.direction > 0 ? (f > 0.3 ? k0 + 1 : k0) : f < 0.7 ? k0 : k0 + 1;
+          return (vh + (R * Math.min(LAST, k)) / LAST) / total;
+        },
+        duration: { min: 0.35, max: 0.9 },
+        delay: 0.12,
+        ease: "power2.inOut",
+      },
       onUpdate: update,
       onRefresh: update,
     });

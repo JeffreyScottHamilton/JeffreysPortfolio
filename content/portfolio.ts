@@ -16,7 +16,7 @@ const preview = (
   source = "Original portfolio screenshot",
 ): Media => ({
   id,
-  src: src ?? (status === "ready" ? `/previews/${id}.png` : undefined),
+  src: src ?? (status === "ready" ? `/previews/${id}.webp` : undefined),
   alt,
   source,
   focal: "50% 50%",
