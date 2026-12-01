@@ -149,3 +149,8 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - Bigger beads (14px). The leader segment from "11 certificates" is removed; the label sits beside the first bead.
 - Removed the "Software developer" subtitle (and `.wk-sub` from the dissolve lists). The red rule stays.
 - "Provo, Utah" left the experience strip; it is now `.wk-contact-where` under the contact icons.
+
+## Hero: certificates label and ribbon removed
+- Removed the "11 certificates" label and its toggle list (CertOrbit.tsx); the beads stand alone, each still links to its certificate.
+- Removed the red/white/blue ribbon threads from the hero (desktop and phone).
+- Portrait moved back right (left 32%, right 12%); cert arc shifted with it (translateX(-3%)).

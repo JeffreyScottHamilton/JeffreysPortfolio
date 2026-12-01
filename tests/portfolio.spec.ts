@@ -297,7 +297,7 @@ for (const [width, height] of [
           expect(b.y).toBeGreaterThanOrEqual(c.y);
           expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height);
         }
-        // certificates: one row under a label that opens the full list
+        // certificates: one row of beads
         const ys = await page
           .locator("#top .wk-cert")
           .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));

@@ -1,9 +1,8 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { usePortfolio } from "@/components/shared/context";
 import { ArrowUpRight } from "lucide-react";
 import { certificates } from "@/content/portfolio";
-import Words from "./Words";
 
 /** each certificate is a bead on the dotted arc (the page's own dot language) */
 const BEAD = <span className="wk-cert-bead" aria-hidden="true" />;
@@ -241,8 +240,6 @@ const ARC: [number, number][] = [
  * `still` renders a non-interactive copy (used by the reprise).
  */
 export default function CertOrbit({ still = false }: { still?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const listId = useId();
   const { hydrated } = usePortfolio();
   const fling = useFling(still || !hydrated);
   const points = ARC.map(([x, y]) => `${x * 14.4},${y}`).join(" ");
@@ -256,25 +253,6 @@ export default function CertOrbit({ still = false }: { still?: boolean }) {
       >
         <polyline points={points} />
       </svg>
-      {still ? (
-        <span className="wk-orbit-label" aria-hidden="true">
-          <span>
-            <Words text="11 certificates" />
-          </span>
-        </span>
-      ) : (
-        <button
-          type="button"
-          className="wk-orbit-label"
-          aria-expanded={open}
-          aria-controls={listId}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span>
-            <Words text="11 certificates" />
-          </span>
-        </button>
-      )}
       <ul
         ref={fling}
         className="wk-orbit-icons"
@@ -318,22 +296,6 @@ export default function CertOrbit({ still = false }: { still?: boolean }) {
           );
         })}
       </ul>
-      {!still && (
-        <div id={listId} className="wk-cert-list" hidden={!open}>
-          <ul>
-            {certificates.map((c) => (
-              <li key={c.id}>
-                <a href={c.href} target="_blank" rel="noopener noreferrer">
-                  <span>
-                    {c.title} <ArrowUpRight size={14} aria-hidden="true" />
-                  </span>
-                  <span className="wk-cert-list-date">{c.date}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

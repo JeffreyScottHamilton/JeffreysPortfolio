@@ -1,20 +1,8 @@
 "use client";
 import GatherText from "@/components/shared/GatherText";
 import Portrait from "@/components/shared/Portrait";
-import Ribbon from "@/components/shared/Ribbon";
 import CertOrbit from "./CertOrbit";
 import Words from "./Words";
-
-/* Desktop: two threads that come out from behind the portrait (the field is
-   masked over the body) and run down off the hero toward the work below. */
-const HERO_RIBBON =
-  "M900,560 C760,560 600,590 500,650 C400,710 360,800 420,880 C450,920 500,950 540,990";
-const HERO_RIBBON_2 =
-  "M915,590 C1060,600 1200,640 1290,710 C1370,775 1360,880 1300,990";
-
-/** phones: one ribbon under the shoulders (never across the face) */
-const HERO_RIBBON_M =
-  "M-30,250 C40,214 120,236 200,212 C270,190 330,150 420,96";
 
 const EXPERIENCE: [string, string][] = [
   ["Software Engineering", "Provo CAPS"],
@@ -43,25 +31,6 @@ export default function HeroScene({ reprise = false }: { reprise?: boolean }) {
   return (
     <>
       <div className="wk-hero-field" aria-hidden="true">
-        <Ribbon
-          path={HERO_RIBBON}
-          strands={7}
-          spread={3.4}
-          className="wk-hero-ribbon"
-        />
-        <Ribbon
-          path={HERO_RIBBON_2}
-          strands={5}
-          spread={2.6}
-          className="wk-hero-ribbon wk-hero-ribbon-2"
-        />
-        <Ribbon
-          path={HERO_RIBBON_M}
-          viewBox="0 0 390 300"
-          strands={6}
-          spread={2.6}
-          className="wk-hero-ribbon-m"
-        />
       </div>
 
       <div
