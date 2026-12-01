@@ -261,21 +261,21 @@ export const journey = [
   {
     year: "2018 onward",
     title: "The beginning was eggs.",
-    text: "In Cedar Hills, I played soccer and sold eggs. That was the first business. Later, COVID brought a move to Lindon, and making friends in a new place took time.",
+    text: "Soccer and selling eggs in Cedar Hills. Then COVID, and a move to Lindon.",
   },
   {
     year: "2022",
     title: "Make something. Put it out.",
-    text: "I started a YouTube channel, taught myself Blender and editing, and built little games. I learned to finish things and put them out. There were Lindon friends, swimming, and experiments in VR and Unity along the way.",
+    text: "YouTube videos, Blender, little games, and learning to finish them.",
   },
   {
     year: "2023—24",
     title: "New place. New people.",
-    text: "Then came Provo, karate through a friend from Lindon, and high school in 2024. Minecraft mods and SmartChat gave me a place to learn to delegate to AI—and check what came back.",
+    text: "Provo, karate, high school. Minecraft mods and SmartChat taught me to work with AI.",
   },
   {
     year: "Now",
     title: "A lot more than a screen.",
-    text: "Friends. Group dances. Keeping in touch with the people from Lindon. I still make videos and build ideas when they come to me. Karate is a past chapter; calisthenics is something I want to try next.",
+    text: "Friends, group dances, videos, and new ideas.",
   },
 ];

@@ -168,3 +168,8 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - Dropped the photo caption "Lately — the last couple of years" (the `.photo-wave-label` style stays because LifeVideo uses it for the video title).
 - About hero title is now `clamp(3.4rem, 8vw, 7.6rem)`, the same as Work; the name and lead lines are 15% larger.
 - The dotted canvas ellipse around the year (yearField "surplus" particles) is kept: it is part of the dot animation, not a ribbon.
+
+## About: less text
+- Journey copy cut to one short line per chapter (content/portfolio.ts `journey[].text`); the small "aside" notes under each chapter are gone (all `asideFrom: 0`).
+- Headings shortened: "It started with eggs." / "Making things." / "New place." / "Still creating."
+- YouTube channel links are icon-only now; the channel name shows as a small pill on hover/focus, and the aria-label keeps the full name.

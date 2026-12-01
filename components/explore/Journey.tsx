@@ -28,27 +28,27 @@ const CHAPTERS = [
   {
     id: "ch-2018",
     year: { text: "2018" },
-    lines: ["An egg business", "was the beginning."],
+    lines: ["It started", "with eggs."],
     asideFrom: 0,
   },
   {
     id: "ch-2022",
     year: { text: "2022" },
-    lines: ["YouTube.", "Blender.", "Little games."],
+    lines: ["Making things."],
     asideFrom: 0,
     media: true,
   },
   {
     id: "ch-2024",
     year: { text: "2023", after: "24" },
-    lines: ["New place.", "New people."],
-    asideFrom: 1,
+    lines: ["New place."],
+    asideFrom: 0,
   },
   {
     id: "ch-now",
     year: { text: "now", weight: 500 },
-    lines: ["Still close.", "Still creating."],
-    asideFrom: 2,
+    lines: ["Still creating."],
+    asideFrom: 0,
   },
 ] as const satisfies readonly {
   id: string;

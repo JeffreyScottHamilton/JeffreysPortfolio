@@ -73,10 +73,9 @@ export function YouTubeLinks({
             className="x-yt-link"
             label={`${l.name} on YouTube (opens in a new tab)`}
           >
-            <YouTubeIcon />
-            <span className="x-yt-name">{l.name}</span>
-            <span className="x-yt-arrow" aria-hidden="true">
-              {"↗"}
+            <YouTubeIcon size={36} />
+            <span className="x-yt-name" aria-hidden="true">
+              {l.name}
             </span>
           </ExternalLink>
         </li>
