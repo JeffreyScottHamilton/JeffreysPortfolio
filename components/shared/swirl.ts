@@ -19,8 +19,8 @@
 import { Fluid } from "@/lib/fluid";
 
 /** velocity (px/s) → displacement: seconds of travel, and the soft cap (px) */
-export const SWIRL_T = 0.05;
-export const SWIRL_CAP = 10;
+export const SWIRL_T = 0.022; // a nudge, not a stir
+export const SWIRL_CAP = 4.5;
 const LONG = 112; // solver cells on the viewport's long side
 const MAX_FORCE = 240; // cells/s (as the portrait)
 
@@ -71,7 +71,8 @@ class Swirl {
     const W = innerWidth;
     const H = innerHeight;
     if (this.f && Math.abs(this.f.nx * this.f.h - W) < this.f.h && Math.abs(this.f.ny * this.f.h - H) < this.f.h) return;
-    this.f = new Fluid(W, H, LONG);
+    // short-lived flow: the dots settle back in well under a second
+    this.f = new Fluid(W, H, LONG, { velocityTau: 0.28, dyeTau: 1, dyeFade: 0.7, curl: 18 });
     // splat radius like the portrait's (~5% of a portrait's width)
     this.R = Math.max(18, Math.min(48, W * 0.028));
   };
