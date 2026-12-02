@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
 import { usePortfolio } from "@/components/shared/context";
+import { contact } from "@/content/portfolio";
 import { DotMorph, norm, play } from "@/components/shared/dotText";
 import { inertia } from "@/components/shared/inertia";
 import Arrival from "./Arrival";
@@ -249,9 +250,9 @@ export default function Contact() {
           <div className="x-contact-main">
             <div className="x-contact-copy">
               <h2 id="contact-title" className="x-c-title">
-                <span className="sr-only">Still curious.</span>
+                <span className="sr-only">Still curious?</span>
                 <span aria-hidden="true">
-                  Still curious<span className="dot-accent">.</span>
+                  Still curious<span className="dot-accent">?</span>
                 </span>
               </h2>
               <span className="rule-accent" aria-hidden="true" />
@@ -259,22 +260,10 @@ export default function Contact() {
                 <span className="x-line">Good people. New ideas.</span>
                 <span className="x-line">Things worth making.</span>
               </p>
-              {/* Professional links live on Work's contact; YouTube lives in the
-                  2022 chapter. Here, one quiet way across to the work. */}
-              <button
-                type="button"
-                className="x-to-work"
-                onClick={() =>
-                  document
-                    .querySelector<HTMLButtonElement>(
-                      '.mode-switch button[aria-pressed="false"]',
-                    )
-                    ?.click()
-                }
-              >
-                Want to work together? <span>See my work</span>
+              <a className="x-to-work" href={contact.email}>
+                <span>Let’s work together</span>
                 <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
-              </button>
+              </a>
             </div>
           </div>
         </div>

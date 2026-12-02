@@ -1,5 +1,4 @@
 "use client";
-import { ArrowDown } from "lucide-react";
 import GatherText from "@/components/shared/GatherText";
 import Portrait from "@/components/shared/Portrait";
 
@@ -46,24 +45,10 @@ export default function Arrival({ replica = false }: { replica?: boolean }) {
         </Title>
         <div className="x-arrival-support" {...intro("support")}>
           <span className="rule-accent" aria-hidden="true" />
-          <p className="x-arrival-who">
-            Jeffrey Hamilton <span className="x-slash">/</span> Provo, Utah
-          </p>
           <p className="x-arrival-lead">A little of how I got here.</p>
         </div>
       </div>
 
-      <a
-        className="x-start"
-        href="#journey"
-        {...intro("support")}
-        {...(replica ? { tabIndex: -1 } : {})}
-      >
-        Start the story
-        <ArrowDown size={22} strokeWidth={1.8} aria-hidden="true" />
-      </a>
-
-      
     </Root>
   );
 }

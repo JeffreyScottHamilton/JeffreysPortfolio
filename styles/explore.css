@@ -46,7 +46,6 @@
 .mode-explore .x-arrival-support .rule-accent {
   margin: clamp(28px, 4.4vh, 44px) 0 clamp(28px, 4.6vh, 46px);
 }
-.mode-explore .x-arrival-who,
 .mode-explore .x-arrival-lead {
   font-style: italic;
   font-size: calc(var(--t-sub) * 1.15);
@@ -54,41 +53,8 @@
   line-height: 1.3;
 }
 .mode-explore .x-arrival-lead {
-  margin-top: 0.9em;
   letter-spacing: 0.03em;
 }
-.mode-explore .x-start {
-  position: absolute;
-  z-index: 2;
-  left: var(--gutter);
-  bottom: clamp(56px, 11vh, 110px);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font-size: var(--t-sub);
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  color: var(--ink);
-}
-.mode-explore .x-start::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -6px;
-  width: 64px;
-  height: 3px;
-  background: var(--accent);
-  transform-origin: left;
-  transition: transform 0.3s var(--ease-out);
-}
-.mode-explore .x-start:hover::after {
-  transform: scaleX(1.8);
-}
-
-
-
-
 
 /* ================================================================ journey */
 .mode-explore .x-journey {
@@ -562,8 +528,7 @@
   z-index: 1;
   overflow: hidden;
 }
-.mode-explore .x-arrival-replica .x-arrival-copy,
-.mode-explore .x-arrival-replica .x-start {
+.mode-explore .x-arrival-replica .x-arrival-copy {
   pointer-events: none;
 }
 .mode-explore .x-arrival-replica .gather-ch {
@@ -678,20 +643,7 @@
   .mode-explore .x-arrival-support .rule-accent {
     margin: 16px 0 14px;
   }
-  .mode-explore .x-arrival-who,
   .mode-explore .x-arrival-lead {
-    font-size: 1rem;
-  }
-  .mode-explore .x-arrival-lead {
-    margin-top: 0.4em;
-  }
-  .mode-explore .x-start {
-    position: relative;
-    order: 3;
-    left: 0;
-    bottom: 0;
-    margin-top: 14px;
-    align-self: flex-start;
     font-size: 1rem;
   }
 
@@ -819,11 +771,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mode-explore .x-start::after {
-    transition: none;
-  }
-}
 
 /* Portrait fills the box its parent gives it (contract). */
 .mode-explore .x-arrival-portrait > * {
@@ -843,6 +790,7 @@
   background: none;
   color: var(--ink-2);
   font: italic 400 var(--t-sub) / 1.3 var(--font);
+  text-decoration: none;
   cursor: pointer;
 }
 .mode-explore .x-to-work span {

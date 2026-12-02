@@ -173,3 +173,10 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - Journey copy cut to one short line per chapter (content/portfolio.ts `journey[].text`); the small "aside" notes under each chapter are gone (all `asideFrom: 0`).
 - Headings shortened: "It started with eggs." / "Making things." / "New place." / "Still creating."
 - YouTube channel links are icon-only now; the channel name shows as a small pill on hover/focus, and the aria-label keeps the full name.
+
+## Contact icons moved to the header; About opening/ending trimmed
+- GitHub / Email / LinkedIn icons now sit top right in `components/shared/Header.tsx` (`.site-links` in globals.css) on both pages; they fade in after the dot intro (icons can't be drawn by DotMorph, so no `data-intro`).
+- Work contact: icon row removed (`wk-contact-links` markup, CSS, Finale CONTACT_REST).
+- About hero: removed "Jeffrey Hamilton / Provo, Utah" and "Start the story ↓" (`x-arrival-who`, `x-start` + CSS).
+- About ending: "Still curious?" and a "Let's work together →" mailto link (keeps `x-to-work` for the dot morph).
+- Tests now check the header links.

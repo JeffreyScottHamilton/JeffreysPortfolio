@@ -36,7 +36,7 @@ const HERO_TEXT = [
 ].join(", ");
 /** the contact's text and icons besides the title (become the above) */
 const CONTACT_REST =
-  ".wk-contact-copy > .wk-rule, .wk-contact-place, .wk-contact-links li";
+  ".wk-contact-copy > .wk-rule, .wk-contact-place";
 
 /* the portrait hand-over (identical pictures in the same box) */
 const SWAP: [number, number] = [0, 0.12];
