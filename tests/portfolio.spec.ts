@@ -53,9 +53,9 @@ test("Work: hero copy, eleven projects in order, nine certificates, contact link
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute("href", c.href);
   }
-  await expect(page.locator('.site-header .site-links a[href^="https://github.com/"]')).toHaveCount(1);
-  await expect(page.locator('.site-header .site-links a[href^="mailto:"]')).toHaveCount(1);
-  await expect(page.locator('.site-header .site-links a[href*="linkedin.com"]')).toHaveCount(1);
+  await expect(page.locator('#contact .contact-list a[href^="https://github.com/"]')).toHaveCount(1);
+  await expect(page.locator('#contact .contact-list a[href^="mailto:"]')).toHaveCount(1);
+  await expect(page.locator('#contact .contact-list a[href*="linkedin.com"]')).toHaveCount(1);
   await expect(page.locator('main a[href="#"]')).toHaveCount(0);
   expect(errs).toEqual([]);
 });
@@ -281,9 +281,10 @@ for (const [width, height] of [
       expect(title.y + title.height).toBeLessThanOrEqual(height);
       expect(title.y).toBeGreaterThan(box.y);
       if (mode === "work") {
-        // contact icons live in the header: three ≥ 44px targets inside the viewport
-        const vw = page.viewportSize()!.width;
-        const links = page.locator(".site-header .site-links a");
+        // contact rows: ≥ 44px targets, inside #contact
+        await page.locator("#contact").scrollIntoViewIfNeeded();
+        const c = (await page.locator("#contact").boundingBox())!;
+        const links = page.locator("#contact .contact-list a");
         await expect(links).toHaveCount(3);
         for (let i = 0; i < 3; i++) {
           const l = links.nth(i);
@@ -291,9 +292,10 @@ for (const [width, height] of [
           const b = (await l.boundingBox())!;
           expect(b.width).toBeGreaterThanOrEqual(44);
           expect(b.height).toBeGreaterThanOrEqual(44);
-          expect(b.x).toBeGreaterThanOrEqual(0);
-          expect(b.x + b.width).toBeLessThanOrEqual(vw);
-          expect(b.y).toBeGreaterThanOrEqual(0);
+          expect(b.x).toBeGreaterThanOrEqual(c.x);
+          expect(b.x + b.width).toBeLessThanOrEqual(c.x + c.width);
+          expect(b.y).toBeGreaterThanOrEqual(c.y);
+          expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height);
         }
         // certificates: one row of beads
         const ys = await page

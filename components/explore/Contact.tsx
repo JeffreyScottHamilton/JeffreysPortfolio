@@ -2,15 +2,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight } from "lucide-react";
 import { usePortfolio } from "@/components/shared/context";
-import { contact } from "@/content/portfolio";
+import ContactList from "@/components/shared/ContactList";
 import { DotMorph, norm, play } from "@/components/shared/dotText";
 import { inertia } from "@/components/shared/inertia";
 import Arrival from "./Arrival";
 
 /** contact copy (forms from dots on arrival, dissolves into the reprise) */
-const CONTACT_TEXT = ".x-c-title, .x-contact-copy > .rule-accent, .x-contact-lead, .x-to-work";
+const CONTACT_TEXT =
+  ".x-c-title, .x-contact-copy > .rule-accent, .x-contact-lead, .x-to-work, .x-contact-list li";
 /** the opening's copy in the reprise (forms from the contact's dots) */
 const OPENING_TEXT =
   ".x-arrival-replica .x-arrival-title, .x-arrival-replica .x-arrival-support, .x-arrival-replica .x-start";
@@ -260,10 +260,10 @@ export default function Contact() {
                 <span className="x-line">Good people. New ideas.</span>
                 <span className="x-line">Things worth making.</span>
               </p>
-              <a className="x-to-work" href={contact.email}>
+              <p className="x-to-work">
                 <span>Let’s work together</span>
-                <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
-              </a>
+              </p>
+              <ContactList className="x-contact-list" />
             </div>
           </div>
         </div>

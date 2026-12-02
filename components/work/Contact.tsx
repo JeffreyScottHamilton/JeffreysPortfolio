@@ -1,6 +1,7 @@
 "use client";
 import GatherText from "@/components/shared/GatherText";
 import Portrait from "@/components/shared/Portrait";
+import ContactList from "@/components/shared/ContactList";
 
 export default function Contact() {
   return (
@@ -31,6 +32,7 @@ export default function Contact() {
           </span>
         </h2>
         <span className="rule-accent wk-rule wk-scatter" aria-hidden="true" />
+        <ContactList className="wk-scatter" />
         <p className="wk-contact-where wk-scatter">Provo, Utah</p>
       </div>
     </section>

@@ -162,7 +162,7 @@ main {
 }
 .site-header {
   position: fixed;
-  inset: 0 0 auto 0;
+  inset: 0 auto auto 0;
   z-index: 50;
   display: flex;
   align-items: center;
@@ -232,60 +232,6 @@ main {
 }
 .mode-switch button:disabled {
   cursor: default;
-}
-/* contact icons, top right */
-.site-links {
-  display: flex;
-  transition: opacity 0.6s ease 0.2s;
-  gap: 4px;
-  margin: 0 -10px 0 auto;
-  padding: 0;
-  list-style: none;
-}
-/* icons can't be drawn by the dot intro, so they fade in once it lands */
-.portfolio:not([data-intro-stage="done"]):not([data-intro-kind="switch"]) .site-links {
-  opacity: 0;
-  visibility: hidden;
-}
-.site-links a {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--ink-2);
-  transition: color 0.2s ease, transform 0.18s var(--ease-out);
-}
-.site-links-tip {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translate(-50%, -4px);
-  padding: 2px 10px 3px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 0.8rem;
-  font-style: italic;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
-}
-.site-links a:focus-visible .site-links-tip {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-@media (hover: hover) {
-  .site-links a:hover {
-    color: var(--ink);
-    transform: translateY(-1px);
-  }
-  .site-links a:hover .site-links-tip {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
 }
 
 /* pre-hydration boot states (set by the inline script in app/layout.tsx) */
@@ -467,5 +413,70 @@ html[data-boot~="intro"] .portfolio:not(.hydrated) main {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+  }
+}
+
+/* contact rows at the end of both pages (components/shared/ContactList) */
+.contact-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin: 1.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.contact-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.contact-list li:first-child {
+  flex-basis: 100%;
+}
+.contact-list a,
+.contact-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+.contact-list a span {
+  border-bottom: 1px solid var(--rule);
+  transition: border-color 0.2s ease;
+}
+.contact-list svg {
+  flex: none;
+  color: var(--ink-2);
+}
+.contact-copy {
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.9rem;
+  font-style: italic;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .contact-list a:hover span {
+    border-color: var(--accent);
+  }
+  .contact-copy:hover {
+    color: var(--ink);
+  }
+}
+@media (max-width: 480px) {
+  .contact-list {
+    gap: 0 20px;
+    margin-top: 0.9rem;
+  }
+  .contact-list a,
+  .contact-copy {
+    font-size: 0.95rem;
   }
 }

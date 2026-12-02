@@ -180,3 +180,9 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - About hero: removed "Jeffrey Hamilton / Provo, Utah" and "Start the story ↓" (`x-arrival-who`, `x-start` + CSS).
 - About ending: "Still curious?" and a "Let's work together →" mailto link (keeps `x-to-work` for the dot morph).
 - Tests now check the header links.
+
+## Contact list replaces header icons (2026-12-02)
+- Header is back to just Work / About (GitHub, Email, LinkedIn icons removed).
+- New `components/shared/ContactList.tsx` at the end of both pages: email shown as text with a Copy button (mailto needs a mail app, so the address is visible and copyable), phone (only when `contact.phone` in `content/portfolio.ts` is set), GitHub and LinkedIn as labelled text links.
+- The list items are part of the dot-morph selectors (`CONTACT_TEXT` in explore/Contact.tsx, `CONTACT_REST` in work/Finale.ts), so they dissolve into the reprise instead of staying on screen.
+- Tests updated for `#contact .contact-list`.

@@ -254,6 +254,8 @@ export const contact = {
   github: "https://github.com/JeffreyHamilton6399",
   email: "mailto:jeffreyscotthamilton6399@gmail.com",
   linkedin: "https://www.linkedin.com/in/jeffrey-s-hamilton/",
+  /** shown in the contact list when set, e.g. "(801) 555-0123" */
+  phone: "",
   youtube: "https://www.youtube.com/@Jeffrey_Creates/videos",
   vr: "https://www.youtube.com/@JeffreyVR6399/videos",
 };
