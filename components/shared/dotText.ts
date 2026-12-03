@@ -851,6 +851,9 @@ function halftonePass(
   const g = c.getContext("2d", { willReadFrequently: true });
   if (!g) return null;
   g.imageSmoothingQuality = "high";
+  // sample what is shown: e.g. a grayscale-filtered photo stays gray
+  const f = getComputedStyle(src).filter;
+  if (f && f !== "none") g.filter = f;
   try {
     if (src instanceof HTMLImageElement) {
       // object-fit: cover, at the computed object-position

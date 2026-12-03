@@ -259,3 +259,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 
 - The previous fix sampled the portrait's source photo, which is full colour (its grayscale is a CSS filter) and gave coarse dots, so the face arrived big and coloured, then snapped to the gray halftone.
 - Now the swipe samples the picture exactly as drawn on screen (the halftone canvas; one per box, so the glow canvas on the same box is skipped). `samplePictures` takes `ground` (the page colour): a dot's size is its contrast with the page, so bright dots on black come through at full strength instead of faint.
+
+## Spam-clicking the Work/About tabs
+
+- `components/Portfolio.tsx`: clicks during a switch were already ignored; now there is also a 350ms rest after each switch ends (`restUntil`), so rapid clicks can't chain swipes back and forth.
+- `components/shared/dotText.ts` `halftonePass`: applies the source element's CSS `filter` before sampling, so if the fallback portrait `<img>` (grayscale via CSS) gets sampled, its dots stay gray instead of coming in coloured.

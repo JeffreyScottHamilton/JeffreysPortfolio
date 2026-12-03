@@ -32,6 +32,8 @@ export default function Portfolio() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [sweep, setSweep] = useState<{ run: number; dir: 1 | -1 }>({ run: 0, dir: 1 });
   const pending = useRef<Mode | null>(null);
+  /** clicks before this time are ignored: a short rest after each switch, so spam-clicking can't chain swipes */
+  const restUntil = useRef(0);
   /** the tab marked in the header: moves the moment a tab is clicked */
   const [tab, setTab] = useState<Mode | null>(null);
   const introTimer = useRef<number[]>([]);
@@ -271,7 +273,7 @@ export default function Portfolio() {
   }, [mode, hydrated]);
 
   const changeMode = (next: Mode) => {
-    if (next === mode || pending.current) return;
+    if (next === mode || pending.current || performance.now() < restUntil.current) return;
     if (introPlaying) skipIntro(false);
     pending.current = next;
     if (reducedMotion) {
@@ -359,6 +361,7 @@ export default function Portfolio() {
             // the header drops back under page overlays only once the dots are gone
             root.current?.removeAttribute("data-switching");
             pending.current = null;
+            restUntil.current = performance.now() + 350;
             setTab(null);
           }}
         />
