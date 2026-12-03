@@ -416,11 +416,13 @@ html[data-boot~="intro"] .portfolio:not(.hydrated) main {
   }
 }
 
-/* contact rows at the end of both pages (components/shared/ContactList) */
+/* contact at the end of both pages (components/shared/ContactList): the
+   address as the one action, then a quiet row of text links */
 .contact-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
+  align-items: center;
+  gap: 0 26px;
   margin: 1.6rem 0 0;
   padding: 0;
   list-style: none;
@@ -428,43 +430,45 @@ html[data-boot~="intro"] .portfolio:not(.hydrated) main {
 .contact-list li {
   display: flex;
   align-items: center;
-  gap: 6px;
 }
-.contact-list li:first-child {
+.contact-list .contact-email,
+.contact-list .contact-phone {
   flex-basis: 100%;
 }
 .contact-list a,
 .contact-copy {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
-  color: var(--ink);
-  font-size: 1.05rem;
-  text-decoration: none;
-}
-.contact-list a span {
-  border-bottom: 1px solid var(--rule);
-  transition: border-color 0.2s ease;
-}
-.contact-list svg {
-  flex: none;
   color: var(--ink-2);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+.contact-list .contact-email a,
+.contact-list .contact-phone a {
+  color: var(--ink);
+  font-size: 1.25rem;
 }
 .contact-copy {
-  gap: 6px;
-  padding: 0 10px;
+  margin-left: 14px;
+  padding: 0 8px;
   border: 0;
   background: none;
-  color: var(--ink-2);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-style: italic;
+  text-decoration: none;
   cursor: pointer;
 }
 @media (hover: hover) {
-  .contact-list a:hover span {
-    border-color: var(--accent);
+  .contact-list a:hover {
+    color: var(--ink);
+    text-decoration-color: var(--accent);
   }
   .contact-copy:hover {
     color: var(--ink);
@@ -475,8 +479,7 @@ html[data-boot~="intro"] .portfolio:not(.hydrated) main {
     gap: 0 20px;
     margin-top: 0.9rem;
   }
-  .contact-list a,
-  .contact-copy {
-    font-size: 0.95rem;
+  .contact-list .contact-email a {
+    font-size: 1.05rem;
   }
 }

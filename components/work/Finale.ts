@@ -10,7 +10,7 @@
  * Everything else switches at once:
  *
  *   0–1  "Let's build something useful." → "Jeffrey Hamilton", and the rest
- *        of the contact (Provo, rule, floating letters, link icons) → the rest
+ *        of the contact (rule, contact links) → the rest
  *        of the opening (copy, certificate icons, arrow, labels), dot for dot,
  *        directly (shared text ⇄ dots, components/shared/dotText.ts); ribbons,
  *        orbit line and experience band cross over on the same beat.
@@ -36,7 +36,7 @@ const HERO_TEXT = [
 ].join(", ");
 /** the contact's text and icons besides the title (become the above) */
 const CONTACT_REST =
-  ".wk-contact-copy > .wk-rule, .wk-contact-place, .wk-contact-copy .contact-list li";
+  ".wk-contact-copy > .wk-rule, .wk-contact-copy .contact-list li";
 
 /* the portrait hand-over (identical pictures in the same box) */
 const SWAP: [number, number] = [0, 0.12];

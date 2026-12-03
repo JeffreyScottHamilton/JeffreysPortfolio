@@ -14,6 +14,7 @@ import { gallery, lifeVideo } from "@/content/media";
 import LifeVideo from "./LifeVideo";
 import PhotoWave from "./PhotoWave";
 import { AccentLines, YouTubeLinks } from "./parts";
+import { DotMorph } from "@/components/shared/dotText";
 import { ChapterDots, chapterAlpha } from "./chapterDots";
 import { buildHandoffSource, type HandoffSource } from "./handoff";
 import { YearField, type YearSpec } from "./yearField";
@@ -67,8 +68,8 @@ function sentences(text: string) {
 
 const photos = gallery.filter((g) => g.status === "ready" && g.src);
 const ytLinks = [
-  { href: contact.youtube, name: "Jeffrey_Creates" },
-  { href: contact.vr, name: "JeffreyVR6399" },
+  { href: contact.youtube, name: "Jeffrey_Creates", note: "videos" },
+  { href: contact.vr, name: "JeffreyVR", note: "VR" },
 ];
 
 /* ------------------------------------------------------------ scrub maths */
@@ -162,6 +163,8 @@ export default function Journey() {
   const overlay = useRef<HTMLCanvasElement>(null);
   const chapterBox = useRef<HTMLDivElement>(null);
   const dots = useRef<ChapterDots | null>(null);
+  const frameBox = useRef<HTMLDivElement>(null);
+  const frameDots = useRef<DotMorph | null>(null);
   const intro = useRef(introPlaying);
   useEffect(() => {
     intro.current = introPlaying;
@@ -187,6 +190,8 @@ export default function Journey() {
       el.dataset.on = a > 0.6 ? "1" : "0";
     });
     dots.current?.update(b, t);
+    // the photo frame gathers out of loose dots as the first year forms
+    frameDots.current?.update(b);
   }, []);
 
   /** scroll position at which chapter k rests */
@@ -237,13 +242,36 @@ export default function Journey() {
         .then(() => cd?.update(...lastBT))
         .catch(() => {});
     };
+    // the photo / video frame forms from dots with the first chapter
+    const fr = frameBox.current;
+    const fm = fr
+      ? new DotMorph({
+          from: { scatter: 240 },
+          to: { picture: fr, pick: "img", hide: true },
+          anchor: fr,
+          salt: 31,
+          maxDots: 7000,
+        })
+      : null;
+    frameDots.current = fm;
+    const measureFrame = () => {
+      if (!fm || !fr) return;
+      const img = fr.querySelector("img");
+      const go = () => fm.measure().then(() => fm.update(lastBT[0]));
+      if (img && !img.complete) img.decode().then(go, go);
+      else go();
+    };
     measure();
+    measureFrame();
     let measureTimer = 0;
     const boxRo =
       cd && box
         ? new ResizeObserver(() => {
             clearTimeout(measureTimer);
-            measureTimer = window.setTimeout(measure, 200);
+            measureTimer = window.setTimeout(() => {
+              measure();
+              measureFrame();
+            }, 200);
           })
         : null;
     let ready = false;
@@ -347,6 +375,8 @@ export default function Journey() {
       boxRo?.disconnect();
       cd?.destroy();
       dots.current = null;
+      fm?.destroy();
+      frameDots.current = null;
       st.kill();
       trigger.current = null;
       field?.destroy();
@@ -415,7 +445,7 @@ export default function Journey() {
           })}
         </div>
 
-        <div className="x-j-frame">
+        <div className="x-j-frame" ref={frameBox}>
           {/* the life video takes the photos' place once it's ready */}
           {lifeVideo.status === "ready" ? (
             <LifeVideo video={lifeVideo} />

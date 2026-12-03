@@ -630,13 +630,6 @@
   width: 92px;
   height: 4px;
 }
-.mode-work .wk-contact-where {
-  margin: 1.6rem 0 0;
-  font-style: italic;
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
-  color: var(--ink-2);
-}
 
 /* ============================================================= reprise */
 /* Contact + the reprise of the opening (data-loop-end). Static (reduced

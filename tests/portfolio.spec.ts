@@ -56,6 +56,7 @@ test("Work: hero copy, eleven projects in order, nine certificates, contact link
   await expect(page.locator('#contact .contact-list a[href^="https://github.com/"]')).toHaveCount(1);
   await expect(page.locator('#contact .contact-list a[href^="mailto:"]')).toHaveCount(1);
   await expect(page.locator('#contact .contact-list a[href*="linkedin.com"]')).toHaveCount(1);
+  await expect(page.locator('#contact .contact-list a[href*="youtube.com"]')).toHaveCount(1);
   await expect(page.locator('main a[href="#"]')).toHaveCount(0);
   expect(errs).toEqual([]);
 });
@@ -256,7 +257,7 @@ for (const [width, height] of [
   [390, 664],
   [360, 780],
 ] as const) {
-  test(`phone ${width}×${height}: own composition, no overflow, portrait up top, contact icons in place`, async ({ browser }) => {
+  test(`phone ${width}×${height}: own composition, no overflow, portrait up top, contact links in place`, async ({ browser }) => {
     for (const mode of ["work", "explore"] as const) {
       const ctx = await browser.newContext({
         viewport: { width, height },
@@ -285,8 +286,8 @@ for (const [width, height] of [
         await page.locator("#contact").scrollIntoViewIfNeeded();
         const c = (await page.locator("#contact").boundingBox())!;
         const links = page.locator("#contact .contact-list a");
-        await expect(links).toHaveCount(3);
-        for (let i = 0; i < 3; i++) {
+        await expect(links).toHaveCount(4);
+        for (let i = 0; i < 4; i++) {
           const l = links.nth(i);
           await expect(l).toBeVisible();
           const b = (await l.boundingBox())!;

@@ -16,9 +16,9 @@ import "../styles/explore.css";
 const BOOT = `try{var d=document.documentElement,s=sessionStorage;if(s.getItem("jh-mode")==="explore"){d.dataset.mode="explore";d.dataset.boot="explore"}if(s.getItem("jh-intro-seen")!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches)d.dataset.boot=(d.dataset.boot||"")+" intro"}catch(e){}`;
 
 export const metadata: Metadata = {
-  title: "Jeffrey Hamilton — Software developer, Provo, Utah",
+  title: "Jeffrey Hamilton — Software developer",
   description:
-    "Software developer in Provo, Utah. Browser tools. Desktop apps. Games. Work and the person behind the projects.",
+    "Software developer. Browser tools. Desktop apps. Games. Work and the person behind the projects.",
 };
 export const viewport: Viewport = {
   themeColor: "#050505",

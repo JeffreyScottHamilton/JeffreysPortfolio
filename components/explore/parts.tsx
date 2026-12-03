@@ -18,21 +18,6 @@ export function AccentLines({ lines }: { lines: string[] }) {
   );
 }
 
-export function YouTubeIcon({ size = 28 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size * 0.72}
-      viewBox="0 0 28 20"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect x="0" y="0" width="28" height="20" rx="5" fill="currentColor" />
-      <path d="M11 5.5v9l8-4.5z" fill="var(--bg)" />
-    </svg>
-  );
-}
-
 export function ExternalLink({
   href,
   children,
@@ -57,29 +42,32 @@ export function ExternalLink({
   );
 }
 
+/** The YouTube channels as words: a small "On YouTube" label, then each
+ *  channel name as an underlined link (no icons). */
 export function YouTubeLinks({
   links,
   className = "",
 }: {
-  links: { href: string; name: string }[];
+  links: { href: string; name: string; note?: string }[];
   className?: string;
 }) {
   return (
-    <ul className={`x-yt ${className}`}>
-      {links.map((l) => (
-        <li key={l.href}>
-          <ExternalLink
-            href={l.href}
-            className="x-yt-link"
-            label={`${l.name} on YouTube (opens in a new tab)`}
-          >
-            <YouTubeIcon size={36} />
-            <span className="x-yt-name" aria-hidden="true">
-              {l.name}
-            </span>
-          </ExternalLink>
-        </li>
-      ))}
-    </ul>
+    <div className={`x-yt ${className}`}>
+      <p className="x-yt-label">On YouTube</p>
+      <ul>
+        {links.map((l) => (
+          <li key={l.href}>
+            <ExternalLink
+              href={l.href}
+              className="x-yt-link"
+              label={`${l.name}${l.note ? `, ${l.note}` : ""}, on YouTube (opens in a new tab)`}
+            >
+              <span className="x-yt-name">{l.name}</span>
+              {l.note ? <span className="x-yt-note">{l.note}</span> : null}
+            </ExternalLink>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

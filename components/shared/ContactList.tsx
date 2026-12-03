@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { Check, Copy, Github, Linkedin, Mail, Phone } from "lucide-react";
 import { contact } from "@/content/portfolio";
 
 const email = contact.email.replace(/^mailto:/, "");
 
-/** Email, phone, GitHub and LinkedIn as readable rows. The address is shown
- *  and can be copied, since a mailto link does nothing without a mail app. */
+/** The address as the one clear action (shown, so it can be copied when a
+ *  mailto link has no mail app), the phone when set, then a quiet row of
+ *  text links. No icons: words read faster and look calmer. */
 export default function ContactList({ className = "" }: { className?: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -18,37 +18,28 @@ export default function ContactList({ className = "" }: { className?: string }) 
       /* clipboard blocked: the address is still on screen to select */
     }
   };
+  const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
   return (
     <ul className={`contact-list ${className}`} aria-label="Contact">
-      <li>
-        <a href={contact.email}>
-          <Mail size={20} strokeWidth={1.7} aria-hidden="true" />
-          <span>{email}</span>
-        </a>
+      <li className="contact-email">
+        <a href={contact.email}>{email}</a>
         <button type="button" className="contact-copy" onClick={copy} aria-label={copied ? "Email copied" : "Copy email address"}>
-          {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
           <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
         </button>
       </li>
       {contact.phone && (
-        <li>
-          <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>
-            <Phone size={20} strokeWidth={1.7} aria-hidden="true" />
-            <span>{contact.phone}</span>
-          </a>
+        <li className="contact-phone">
+          <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>
         </li>
       )}
       <li>
-        <a href={contact.github} target="_blank" rel="noopener noreferrer">
-          <Github size={20} strokeWidth={1.7} aria-hidden="true" />
-          <span>GitHub</span>
-        </a>
+        <a href={contact.github} {...ext}>GitHub</a>
       </li>
       <li>
-        <a href={contact.linkedin} target="_blank" rel="noopener noreferrer">
-          <Linkedin size={20} strokeWidth={1.7} aria-hidden="true" />
-          <span>LinkedIn</span>
-        </a>
+        <a href={contact.linkedin} {...ext}>LinkedIn</a>
+      </li>
+      <li>
+        <a href={contact.youtube} {...ext}>YouTube</a>
       </li>
     </ul>
   );

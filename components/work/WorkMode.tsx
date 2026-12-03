@@ -37,8 +37,12 @@ const HERO_TEXT = [
 const HERO_ICONS = ".wk-cert-btn";
 /** progress window (of the hero pin) of the icons' dissolve */
 const ICONS_END = 0.08;
-/** Contact text that forms from the contact portrait's dots as it arrives. */
-const CONTACT_TEXT = ".wk-contact-title, .wk-contact-copy > .wk-rule, .wk-contact-place";
+/** Board text that dissolves into dots as the contact arrives… */
+const BOARD_TEXT = ".wk-board-head, .wk-pair-text, .wk-row-text";
+/** …and the board pictures (their dots become the contact portrait) */
+const BOARD_PICS = ".wk-pair-media, .wk-row-strip";
+/** Contact text that forms from the board's text dots. */
+const CONTACT_TEXT = ".wk-contact-title, .wk-contact-copy > .wk-rule, .wk-contact-copy .contact-list li";
 
 /**
  * Work mode: one pinned stage (hero + certificate orbit → set piece → project
@@ -49,21 +53,42 @@ export default function WorkMode() {
   const root = useRef<HTMLDivElement>(null);
   const { reducedMotion, hydrated, introPlaying } = usePortfolio();
 
-  // Contact arrival: its text forms from the contact portrait's dots — scrubbed
-  // with scroll (reversible) on wider screens; on phones a timed morph once
-  // the section is in view, so short, fast swipes don't leave it half-formed.
+  // Contact arrival: the project board turns into dots; its text's dots
+  // become the contact text and its pictures' dots become the portrait —
+  // scrubbed with scroll (reversible) on wider screens; on phones a timed
+  // morph once the section is in view, so short, fast swipes don't leave it
+  // half-formed.
   useEffect(() => {
     const el = root.current;
     const contact = el?.querySelector<HTMLElement>(".wk-contact");
     const portrait = contact?.querySelector<HTMLElement>(".wk-contact-portrait .portrait");
-    if (!el || !contact || !portrait || !hydrated || reducedMotion) return;
+    const board = el?.querySelector<HTMLElement>(".wk-board-inner");
+    if (!el || !contact || !portrait || !board || !hydrated || reducedMotion) return;
     gsap.registerPlugin(ScrollTrigger);
-    const form = new DotMorph({
-      from: { region: () => faceRegion(portrait) },
+    const words = new DotMorph({
+      from: { text: [...board.querySelectorAll<HTMLElement>(BOARD_TEXT)], fade: [board], hide: true },
       to: { text: [...contact.querySelectorAll<HTMLElement>(CONTACT_TEXT)] },
       anchor: contact,
       salt: 21,
     });
+    const face = new DotMorph({
+      from: { picture: [...board.querySelectorAll<HTMLElement>(BOARD_PICS)], pick: "img", fade: [] },
+      to: { picture: portrait, pick: "canvas", hide: true },
+      anchor: contact,
+      salt: 22,
+      maxDots: 9000,
+    });
+    const form = {
+      update: (p: number) => {
+        words.update(p);
+        face.update(p);
+      },
+      measure: () => Promise.all([words.measure(), face.measure()]),
+      destroy: () => {
+        words.destroy();
+        face.destroy();
+      },
+    };
     const mm = gsap.matchMedia();
     mm.add("(min-width: 721px)", () => {
       const v = inertia((p) => form.update(p), { snap: 1 });
@@ -73,6 +98,9 @@ export default function WorkMode() {
         end: "top 12%",
         invalidateOnRefresh: true,
         onUpdate: (s) => v.follow(s.progress),
+        onToggle: (s) => {
+          if (s.isActive) form.measure().then(() => form.update(v.value));
+        },
         onLeave: () => v.follow(1),
         onLeaveBack: () => v.follow(0),
         onRefresh: (s) => {

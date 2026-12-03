@@ -186,53 +186,46 @@
   color: var(--ink-2);
 }
 
-/* YouTube links (journey 2022 + contact) */
+/* YouTube channels (journey 2022): a small label, then the names as links */
 .mode-explore .x-yt {
-  list-style: none;
   margin: clamp(22px, 3.4vh, 34px) 0 0;
+}
+.mode-explore .x-yt-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.mode-explore .x-yt ul {
+  list-style: none;
+  margin: 2px 0 0;
   padding: 0;
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 0 26px;
 }
-/* icon only; the channel name shows as a small pill on hover / focus */
 .mode-explore .x-yt-link {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 48px;
-  min-height: 48px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+  padding-top: 10px;
   color: var(--ink);
+  font-size: 1.05rem;
   text-decoration: none;
-  transition: transform 0.18s var(--ease-out), color 0.18s ease;
 }
 .mode-explore .x-yt-name {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translate(-50%, -4px);
-  padding: 2px 10px 3px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-style: italic;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
+  border-bottom: 1px solid var(--rule);
+  transition: border-color 0.2s ease;
 }
-.mode-explore .x-yt-link:focus-visible .x-yt-name {
-  opacity: 1;
-  transform: translate(-50%, 0);
+.mode-explore .x-yt-note {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--ink-2);
 }
 @media (hover: hover) {
-  .mode-explore .x-yt-link:hover {
-    transform: translateY(-2px);
-    color: var(--accent);
-  }
   .mode-explore .x-yt-link:hover .x-yt-name {
-    opacity: 1;
-    transform: translate(-50%, 0);
-    color: var(--ink);
+    border-color: var(--accent);
   }
 }
 

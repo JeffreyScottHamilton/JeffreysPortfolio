@@ -263,7 +263,7 @@ export const journey = [
   {
     year: "2018 onward",
     title: "The beginning was eggs.",
-    text: "Soccer and selling eggs in Cedar Hills. Then COVID, and a move to Lindon.",
+    text: "Soccer and selling eggs in Cedar Hills. Then a move to Lindon, and COVID.",
   },
   {
     year: "2022",

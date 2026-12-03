@@ -186,3 +186,21 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - New `components/shared/ContactList.tsx` at the end of both pages: email shown as text with a Copy button (mailto needs a mail app, so the address is visible and copyable), phone (only when `contact.phone` in `content/portfolio.ts` is set), GitHub and LinkedIn as labelled text links.
 - The list items are part of the dot-morph selectors (`CONTACT_TEXT` in explore/Contact.tsx, `CONTACT_REST` in work/Finale.ts), so they dissolve into the reprise instead of staying on screen.
 - Tests updated for `#contact .contact-list`.
+
+## Board → dots → contact; plain contact links; About frame from dots
+
+- **Work ending** (components/work/WorkMode.tsx): as the contact rises, the
+  project board dissolves into dots. Its text's dots become the contact text
+  (title, rule, links); its pictures' dots become the portrait. Scrubbed on
+  wider screens, timed on phones. DotMorph (components/shared/dotText.ts) now
+  takes several pictures in one side (budget split by area) and an optional
+  `fade` list (fade a wrapper instead of the sampled elements).
+- **Contact list** (components/shared/ContactList.tsx): no icons. The email is
+  the main link with a small "Copy" button, the phone shows when
+  `contact.phone` is set, then "GitHub · LinkedIn · YouTube" as text links.
+- **"Provo, Utah"** removed from the Work contact and the page title /
+  description. "Provo CAPS" and the 2023 chapter story keep it.
+- **About**: the photo/video frame forms from loose dots with the first year
+  (components/explore/Journey.tsx, `frameDots`). The 2022 chapter shows the
+  YouTube channels as text links under a small "On YouTube" label.
+- Journey text: "Then a move to Lindon, and COVID."

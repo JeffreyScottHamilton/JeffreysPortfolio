@@ -33,7 +33,6 @@ export default function Contact() {
         </h2>
         <span className="rule-accent wk-rule wk-scatter" aria-hidden="true" />
         <ContactList className="wk-scatter" />
-        <p className="wk-contact-where wk-scatter">Provo, Utah</p>
       </div>
     </section>
   );

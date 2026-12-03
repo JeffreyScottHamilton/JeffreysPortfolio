@@ -718,17 +718,19 @@ export function visibleTextBlocks(root: Element): HTMLElement[] {
 
 type XY = { x: number; y: number };
 export type Side =
-  /** real text: dissolves from / forms into these elements */
-  | { text: HTMLElement[]; hide?: boolean }
+  /** real text: dissolves from / forms into these elements (`fade`: fade
+      these instead, e.g. a wrapper whose children something else drives) */
+  | { text: HTMLElement[]; hide?: boolean; fade?: HTMLElement[] }
   /** dots in an ellipse (viewport px at measure), e.g. a portrait's face */
   | { region: () => { x: number; y: number; rx: number; ry: number } }
   /** dots heaped on a few points (viewport px at measure) */
   | { points: () => XY[]; jitter?: number }
   /** a loose scatter of this radius (px) around the other side's text */
   | { scatter: number }
-  /** a picture (the first visible <img> / <canvas> inside `el`) as halftone
-      dots in its own colours; `el` fades like text (--dt) */
-  | { picture: HTMLElement; hide?: boolean; pick?: "img" | "canvas" };
+  /** a picture (the first visible <img> / <canvas> inside `el`; several
+      elements share the dot budget by area) as halftone dots in its own
+      colours; `el` (or `fade`) fades like text (--dt) */
+  | { picture: HTMLElement | HTMLElement[]; hide?: boolean; pick?: "img" | "canvas"; fade?: HTMLElement[] };
 
 export type MorphOpts = {
   from: Side;
@@ -749,10 +751,13 @@ const IN_START = 0.88; // target DOM text starts to show
 const DOT_OUT = 0.92; // dots start to fade under it
 const DRIFT = 3.5;
 
-const isText = (s: Side): s is { text: HTMLElement[]; hide?: boolean } => "text" in s;
-const isPic = (s: Side): s is { picture: HTMLElement; hide?: boolean; pick?: "img" | "canvas" } => "picture" in s;
+type TextSide = Extract<Side, { text: HTMLElement[] }>;
+type PicSide = Extract<Side, { picture: unknown }>;
+const isText = (s: Side): s is TextSide => "text" in s;
+const isPic = (s: Side): s is PicSide => "picture" in s;
+const pics = (s: PicSide) => (Array.isArray(s.picture) ? s.picture : [s.picture]);
 /** sides whose DOM fades under the dots */
-const domOf = (s: Side) => (isText(s) ? s.text : isPic(s) ? [s.picture] : null);
+const domOf = (s: Side) => (isText(s) ? s.fade ?? s.text : isPic(s) ? s.fade ?? pics(s) : null);
 
 /**
  * Halftone of a picture: the first visible <img> (object-fit: cover and its
@@ -781,6 +786,31 @@ function samplePicture(
     cloud = halftonePass(src, r, pitch, o) ?? cloud;
   }
   return cloud ?? emptyCloud();
+}
+
+/** Several pictures, the dot budget split by on-page area. */
+function samplePictures(
+  els: HTMLElement[],
+  o: { palette: Palette; origin: { left: number; top: number }; maxDots: number; pick?: "img" | "canvas" },
+): Cloud {
+  if (els.length === 1) return samplePicture(els[0], o);
+  const area = els.map((e) => {
+    const r = e.getBoundingClientRect();
+    return Math.max(0, r.width * r.height);
+  });
+  const total = area.reduce((a, b) => a + b, 0) || 1;
+  const parts = els.map((e, i) => samplePicture(e, { ...o, maxDots: Math.max(60, Math.round((o.maxDots * area[i]) / total)) }));
+  const n = parts.reduce((a, c) => a + c.n, 0);
+  const out: Cloud = { n, x: new Float32Array(n), y: new Float32Array(n), r: new Float32Array(n), c: new Uint16Array(n) };
+  let k = 0;
+  for (const c of parts) {
+    out.x.set(c.x, k);
+    out.y.set(c.y, k);
+    out.r.set(c.r, k);
+    out.c.set(c.c, k);
+    k += c.n;
+  }
+  return out;
 }
 
 function halftonePass(
@@ -893,7 +923,7 @@ export class DotMorph {
     const max = this.o.maxDots ?? dotBudget();
     const so = { palette: this.pal, origin, pitch: this.o.pitch ?? scaledPitch, skipHidden: false, maxDots: max };
     const side = (x: Side) =>
-      isText(x) ? sampleText(x.text, so) : isPic(x) ? Promise.resolve(samplePicture(x.picture, { palette: this.pal, origin, maxDots: max, pick: x.pick })) : null;
+      isText(x) ? sampleText(x.text, so) : isPic(x) ? Promise.resolve(samplePictures(pics(x), { palette: this.pal, origin, maxDots: max, pick: x.pick })) : null;
     const pa = side(from);
     const pb = side(to);
     const gen = (s: Side) => {
