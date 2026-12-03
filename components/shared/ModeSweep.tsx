@@ -19,21 +19,19 @@ import {
 
 /* timeline (ms) */
 const LIFT = 150; // the page turns to dots as black rises behind them; the swap happens under that
-const OUT = 470; // the old page's dots stream away
-const IN_AT = 130; // (from the start of OUT) the new page's dots start streaming in
-const IN = 560;
-const CLEAR_AT = IN_AT + IN - 110; // black falls away under the settling dots
-const CLEAR = 260;
-const END = IN_AT + IN + 190;
-const TRAVEL = 1.15; // × viewport width each dot travels
+/** the pan: old and new page side by side, moving together as one strip */
+export const PAN_MS = 680;
+const STAGGER = 0.08; // front-to-back spread along the strip (keeps the seam open, never overlapping)
+const CLEAR_AT = PAN_MS - 120; // black falls away under the settling dots
+const CLEAR = 240;
+const END = PAN_MS + 160;
 
 /**
  * Mode switch as one swipe of dots. Everything on screen (text and pictures)
- * becomes dots on a black screen, the dots stream off the side the page is
- * leaving by (`dir` +1: towards the left, the new mode sits to the right), the
- * shell swaps content at full black (onMidpoint), then the new page is
- * sampled the same way and its dots stream in from the other side and settle
- * into it while the black falls away (onReveal), onDone at the end.
+ * becomes dots on a black screen, the shell swaps content (onMidpoint), the
+ * new page is sampled the same way, then both pages slide across together
+ * like one strip (`dir` +1: the new mode sits to the right, so they move
+ * left) while the black falls away; onDone at the end.
  */
 export default function ModeSweep({
   run,
@@ -41,6 +39,7 @@ export default function ModeSweep({
   getMain,
   onMidpoint,
   onReveal,
+  onPan,
   onDone,
 }: {
   run: number; // increment to trigger a sweep
@@ -50,12 +49,14 @@ export default function ModeSweep({
   onMidpoint: () => void;
   /** the black is falling away: the new page shows */
   onReveal: () => void;
+  /** the pan starts (the tab underline moves with it, over PAN_MS) */
+  onPan?: () => void;
   onDone: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const cb = useRef({ onMidpoint, onReveal, onDone, getMain, dir });
+  const cb = useRef({ onMidpoint, onReveal, onPan, onDone, getMain, dir });
   useEffect(() => {
-    cb.current = { onMidpoint, onReveal, onDone, getMain, dir };
+    cb.current = { onMidpoint, onReveal, onPan, onDone, getMain, dir };
   });
   useEffect(() => {
     if (!run) return;
@@ -64,7 +65,7 @@ export default function ModeSweep({
     const { dir: d } = cb.current;
     if (!c || !ctx) {
       cb.current.onMidpoint();
-      const T0 = performance.now();
+      cb.current.onPan?.();
       cb.current.onReveal();
       cb.current.onDone();
       return;
@@ -118,13 +119,6 @@ export default function ModeSweep({
       }
       return out;
     };
-    const seedOf = (i: number) => {
-      const v = Math.sin(i * 12.9898 + run * 7.13) * 43758.5453;
-      return v - Math.floor(v);
-    };
-    /** 0 for the dots at the front of the swipe, 1 at the back */
-    const leadOf = (x: number) => clamp(d > 0 ? x / w : 1 - x / w);
-
     const draw = (bg: number, cloud: Cloud | null, pos: (i: number) => [number, number, number] | null, alpha: number) => {
       ctx.clearRect(0, 0, w, h);
       if (bg > 0) {
@@ -141,12 +135,6 @@ export default function ModeSweep({
       }
       P.fill(ctx, pal, alpha);
     };
-    /** a dot's progress through a stream: front first, a little ragged */
-    const stream = (q: number, i: number, x: number) => {
-      const delay = leadOf(x) * 0.32 + seedOf(i) * 0.12;
-      return easeIO(clamp((q - delay) / 0.56));
-    };
-
     let raf = 0;
     const loop = (fn: (dt: number) => boolean) => {
       let last = performance.now();
@@ -191,28 +179,30 @@ export default function ModeSweep({
       await nextFrames(1);
       const B = await Promise.race([capture(), new Promise<Cloud>((r) => setTimeout(() => r(emptyCloud()), 600))]);
       if (dead) return;
-      // 3) one pan: the old dots stream out, the new page's dots stream in behind them
+      // 3) one pan: the two pages sit side by side (the new one just off
+      // screen on the side it lives on) and slide across together
       let revealed = false;
+      cb.current.onPan?.();
+      /** a dot's progress: one shared ease, the front of the strip a touch ahead */
+      const slide = (q: number, lead: number) => easeIO(clamp((q - lead * STAGGER) / (1 - STAGGER)));
+      // position along the strip, 0 at the front (old page then new page)
+      const leadA = (x: number) => (d > 0 ? x / w : 1 - x / w) / 2;
+      const leadB = (x: number) => 0.5 + (d > 0 ? x / w : 1 - x / w) / 2;
       loop((dt) => {
         tIn += dt;
         const bg = 1 - smooth(norm(tIn, CLEAR_AT, CLEAR_AT + CLEAR));
         const P = new DotPaths(w, h);
-        const qo = norm(tIn, 0, OUT);
-        if (qo < 1)
-          for (let i = 0; i < A.n; i++) {
-            const e = stream(qo, i, A.x[i]);
-            const x = A.x[i] - d * w * TRAVEL * e;
-            if (x < -10 || x > w + 10) continue;
-            P.add(A.c[i], x, A.y[i] + Math.sin(seedOf(i) * 40) * 10 * e, A.r[i] * (1 - 0.25 * e));
-          }
-        const qi = norm(tIn, IN_AT, IN_AT + IN);
-        if (qi > 0)
-          for (let i = 0; i < B.n; i++) {
-            const e = stream(qi, i, B.x[i]);
-            const x = B.x[i] + d * w * TRAVEL * (1 - e);
-            if (x < -10 || x > w + 10) continue;
-            P.add(B.c[i], x, B.y[i] + Math.sin(seedOf(i + 7) * 40) * 10 * (1 - e), B.r[i] * (0.75 + 0.25 * e));
-          }
+        const q = norm(tIn, 0, PAN_MS);
+        for (let i = 0; i < A.n; i++) {
+          const x = A.x[i] - d * w * slide(q, leadA(A.x[i]));
+          if (x < -10 || x > w + 10) continue;
+          P.add(A.c[i], x, A.y[i], A.r[i]);
+        }
+        for (let i = 0; i < B.n; i++) {
+          const x = B.x[i] + d * w * (1 - slide(q, leadB(B.x[i])));
+          if (x < -10 || x > w + 10) continue;
+          P.add(B.c[i], x, B.y[i], B.r[i]);
+        }
         ctx.clearRect(0, 0, w, h);
         if (bg > 0) {
           ctx.globalAlpha = bg;
@@ -220,7 +210,7 @@ export default function ModeSweep({
           ctx.fillRect(0, 0, w, h);
           ctx.globalAlpha = 1;
         }
-        P.fill(ctx, pal, 1 - smooth(norm(tIn, IN_AT + IN - 40, END)));
+        P.fill(ctx, pal, 1 - smooth(norm(tIn, PAN_MS - 40, END)));
         if (!revealed && tIn >= CLEAR_AT) {
           revealed = true;
           cb.current.onReveal();

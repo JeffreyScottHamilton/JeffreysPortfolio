@@ -244,3 +244,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - **Swipe speed** (`components/shared/ModeSweep.tsx`): shorter timeline (LIFT 150ms, old dots out 470ms, new dots in from 130ms over 560ms; whole pan ≈0.9s). The page now swaps right after the lift, while the dots hold.
 - **No stale page in the dots**: after `onMidpoint()` the sweep waits (up to 2s) until `getMain()` returns the *new* `<main>` before sampling it, so the incoming dots can never be built from the old page (the Work hero top flashing in on Work→About).
 - **Tab underline** (`Header.tsx`, `.mode-ink` in `globals.css`): one span under the tabs, moved with a WAAPI transform (composited, so it keeps moving while the new page mounts). On a switch the leading end stretches to the new tab, then the trailing end follows and it settles. The header marks the target tab as soon as it is clicked (`tab` state in `Portfolio.tsx`). Reduced motion: it jumps.
+
+## Swipe as one strip, underline in step
+
+- `ModeSweep.tsx`: the pan is one strip: the new page's dots sit just off screen on the side that mode lives on and both pages slide across together (`PAN_MS` 680ms, one ease, a small front-to-back stagger that keeps the seam open so the pages never overlap).
+- The tab underline used to start on click, but the new page's mount blocks the main thread and the animation froze on its first frame (line under the old tab, new tab bold). Now the tabs hold on click and switch on `onPan`, and the underline runs for `PAN_MS`, so it moves with the swipe.

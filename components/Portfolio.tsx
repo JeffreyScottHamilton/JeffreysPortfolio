@@ -274,8 +274,8 @@ export default function Portfolio() {
     if (next === mode || pending.current) return;
     if (introPlaying) skipIntro(false);
     pending.current = next;
-    setTab(next);
     if (reducedMotion) {
+      setTab(next);
       applySwap();
       pending.current = null;
       return;
@@ -283,6 +283,8 @@ export default function Portfolio() {
     // the page on screen becomes dots on black; they stream out one side,
     // the new page's dots stream in from the other (ModeSweep does both)
     root.current?.setAttribute("data-switching", next);
+    // the tabs hold until the pan starts, then the underline slides with it
+    setTab(mode);
     // tabs read Work | About: About sits to the right, so its page comes in from the right
     setSweep((s) => ({ run: s.run + 1, dir: next === "explore" ? 1 : -1 }));
   };
@@ -352,6 +354,7 @@ export default function Portfolio() {
           getMain={() => root.current?.querySelector<HTMLElement>("main") ?? null}
           onMidpoint={applySwap}
           onReveal={() => {}}
+          onPan={() => setTab(pending.current)}
           onDone={() => {
             // the header drops back under page overlays only once the dots are gone
             root.current?.removeAttribute("data-switching");

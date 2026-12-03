@@ -1,6 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
 import type { Mode } from "./context";
+import { PAN_MS } from "./ModeSweep";
 
 const MODES = ["work", "explore"] as const;
 
@@ -19,7 +20,8 @@ export default function Header({
   const last = useRef<{ x: number; w: number } | null>(null);
 
   // one line under the tabs: its leading end stretches to the new tab first,
-  // then the trailing end follows and it settles there. Transform-only (a
+  // then the trailing end follows and it settles there, in step with the
+  // page swipe (it starts when the pan does and lasts as long). Transform-only (a
   // composited animation), so it keeps moving while the new page mounts.
   useLayoutEffect(() => {
     const n = nav.current;
@@ -46,7 +48,7 @@ export default function Header({
           { transform: at(x0, x1 - x0), offset: 0.46, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
           { transform: at(to.x, to.w) },
         ],
-        { duration: 520 },
+        { duration: PAN_MS },
       );
     };
     place(true);
