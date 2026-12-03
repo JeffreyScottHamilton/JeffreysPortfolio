@@ -249,3 +249,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 
 - `ModeSweep.tsx`: the pan is one strip: the new page's dots sit just off screen on the side that mode lives on and both pages slide across together (`PAN_MS` 680ms, one ease, a small front-to-back stagger that keeps the seam open so the pages never overlap).
 - The tab underline used to start on click, but the new page's mount blocks the main thread and the animation froze on its first frame (line under the old tab, new tab bold). Now the tabs hold on click and switch on `onPan`, and the underline runs for `PAN_MS`, so it moves with the swipe.
+
+## Switching from the Work board no longer shows the hero portrait
+
+- Cause: the swipe sampled the *container* of each visible picture, and `samplePicture` takes the first img/canvas inside it. On the Work board the visible `canvas.wk-morph` shares `.wk-stage` with the hidden hero portrait, so the hidden portrait was turned into dots and streamed across.
+- Fix (`ModeSweep.tsx` capture): sample the visible picture element itself; a canvas effect with a photo beside it (the halftone `.portrait`) is sampled from that photo (`:scope > img`) so it still comes in as a clear face. `samplePicture` accepts a picture element directly (a passed img is used even when its own opacity is 0, as the portrait photo's is).

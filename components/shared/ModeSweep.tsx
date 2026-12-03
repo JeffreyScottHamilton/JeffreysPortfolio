@@ -33,6 +33,13 @@ const END = PAN_MS + 160;
  * like one strip (`dir` +1: the new mode sits to the right, so they move
  * left) while the black falls away; onDone at the end.
  */
+/** how opaque an element really is on screen: its opacity times its ancestors' */
+function shownOpacity(e: HTMLElement) {
+  let o = 1;
+  for (let n: HTMLElement | null = e; n && o > 0; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity) || 0;
+  return o;
+}
+
 export default function ModeSweep({
   run,
   dir,
@@ -93,7 +100,13 @@ export default function ModeSweep({
         const r = e.getBoundingClientRect();
         if (r.width < 24 || r.height < 24 || r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
         if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-        if (e.parentElement) pics.add(e.parentElement);
+        // a faded-out picture still has its pixels: skip it unless it shows
+        if (shownOpacity(e) < 0.35) continue;
+        // the picture itself (its container can hold hidden ones, like the Work
+        // hero portrait under the board); a canvas effect drawn from a photo
+        // beside it (the halftone portrait) is sampled from that photo
+        const photo = e instanceof HTMLCanvasElement ? e.parentElement?.querySelector<HTMLImageElement>(":scope > img") : null;
+        pics.add(photo && photo.complete && photo.naturalWidth > 0 ? photo : e);
       }
       const [T, P] = await Promise.all([
         sampleText(visibleTextBlocks(main), {

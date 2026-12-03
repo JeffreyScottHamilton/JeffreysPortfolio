@@ -769,10 +769,14 @@ function samplePicture(
   el: HTMLElement,
   o: { palette: Palette; origin: { left: number; top: number }; maxDots: number; pick?: "img" | "canvas" },
 ): Cloud {
-  const src = [...el.querySelectorAll<HTMLImageElement | HTMLCanvasElement>(o.pick ?? "img, canvas")].find((e) => {
+  const sel = o.pick ?? "img, canvas";
+  // the element itself when it is a picture (the mode swipe passes exactly
+  // what shows), else the first one inside it
+  const cands = el.matches(sel) ? [el as HTMLImageElement | HTMLCanvasElement] : [...el.querySelectorAll<HTMLImageElement | HTMLCanvasElement>(sel)];
+  const src = cands.find((e) => {
     const r = e.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return false;
-    if (e instanceof HTMLImageElement) return e.complete && e.naturalWidth > 0 && getComputedStyle(e).opacity !== "0";
+    if (e instanceof HTMLImageElement) return e.complete && e.naturalWidth > 0 && (e === el || getComputedStyle(e).opacity !== "0");
     return e.width > 0 && e.height > 0;
   });
   if (!src) return emptyCloud();
