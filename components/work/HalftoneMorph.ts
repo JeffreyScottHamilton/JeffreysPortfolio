@@ -21,7 +21,7 @@
  *   0.40–0.52  the cards resolve: borders, the real pictures over the dots
  *              (same rect, so the halftone registers), titles fade up.
  *   0.52–0.64  the pair glides into its slot at the top of the board.
- *   0.66–0.95  the other ten rows pop in.
+ *   0.66–0.86  the other ten rows pop in (all in before the snap settles).
  *
  * Dots are drawn with WebGL points (≈150–200k at 1440×900, all attributes in
  * static buffers, so a frame is three draw calls). Without WebGL the portrait
@@ -71,7 +71,7 @@ const RES1 = 0.52;
 const GLIDE0 = 0.52;
 const GLIDE1 = 0.64;
 const ROW0 = 0.66;
-const ROW_STEP = 0.024;
+const ROW_STEP = 0.014;
 const ROW_DUR = 0.07;
 /** Plainkit's lattice dots grow in over this share of the morph's end */
 const PK0 = 0.625; // front delay range [PK0, 1] -> M ≈ 0.5..1

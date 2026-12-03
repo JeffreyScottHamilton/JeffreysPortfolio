@@ -264,3 +264,11 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 
 - `components/Portfolio.tsx`: clicks during a switch were already ignored; now there is also a 350ms rest after each switch ends (`restUntil`), so rapid clicks can't chain swipes back and forth.
 - `components/shared/dotText.ts` `halftonePass`: applies the source element's CSS `filter` before sampling, so if the fallback portrait `<img>` (grayscale via CSS) gets sampled, its dots stay gray instead of coming in coloured.
+
+## About portrait arrives at size; Fontory forms with the board; contact tidy
+
+- **Work→About switch:** ModeSweep now waits (up to 700 ms) for every `.portrait` on the new page to be drawn (`data-ready` / `data-fallback`) before sampling it, and `halftonePass` in dotText.ts samples `object-fit: contain` images with contain math. Before, the hidden photo was sampled with cover math, so the About portrait came in too big and coarse.
+- **Work hero→board:** HalftoneMorph `ROW_STEP` went from 0.024 to 0.014, so the last rows (Fontory) finish forming with the rest instead of late.
+- **Contact:** removed the "Good people. New ideas." lead (kept "Let's work together"). Clicking the email copies it and shows an "Email copied" toast (`.copy-toast`, portalled to body after mount); the separate Copy button is gone. Modifier-clicks still open mail; if clipboard access fails, it falls back to mailto.
+- **YouTube:** the channel list under the 2022 journey chapter was removed; both channels are now in the contact links (YouTube, VR channel). Phone renders only if `contact.phone` is set (left unset on purpose).
+- Tests: contact link counts updated (5 links, 2 YouTube).

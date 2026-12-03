@@ -856,14 +856,23 @@ function halftonePass(
   if (f && f !== "none") g.filter = f;
   try {
     if (src instanceof HTMLImageElement) {
-      // object-fit: cover, at the computed object-position
       const iw = src.naturalWidth;
       const ih = src.naturalHeight;
-      const k = Math.max(r.width / iw, r.height / ih);
-      const [px, py] = getComputedStyle(src).objectPosition.split(" ").map((v) => (v.endsWith("%") ? parseFloat(v) / 100 : 0.5));
-      const sw = r.width / k;
-      const sh = r.height / k;
-      g.drawImage(src, (iw - sw) * (px ?? 0.5), (ih - sh) * (py ?? 0.5), sw, sh, 0, 0, cols, rows);
+      const cs = getComputedStyle(src);
+      const [px, py] = cs.objectPosition.split(" ").map((v) => (v.endsWith("%") ? parseFloat(v) / 100 : 0.5));
+      if (cs.objectFit === "contain") {
+        // the whole photo, letterboxed where it sits in its box
+        const k = Math.min(cols / iw, rows / ih);
+        const dw = iw * k;
+        const dh = ih * k;
+        g.drawImage(src, (cols - dw) * (px ?? 0.5), (rows - dh) * (py ?? 0.5), dw, dh);
+      } else {
+        // object-fit: cover, at the computed object-position
+        const k = Math.max(r.width / iw, r.height / ih);
+        const sw = r.width / k;
+        const sh = r.height / k;
+        g.drawImage(src, (iw - sw) * (px ?? 0.5), (ih - sh) * (py ?? 0.5), sw, sh, 0, 0, cols, rows);
+      }
     } else g.drawImage(src, 0, 0, cols, rows);
   } catch {
     return null;

@@ -193,6 +193,14 @@ export default function ModeSweep({
       do await nextFrames(1);
       while (!dead && cb.current.getMain() === oldMain && performance.now() - t0 < 2000);
       await nextFrames(1);
+      // the new page's portrait draws a frame or two after mounting: wait for
+      // it, else the hidden photo underneath is what turns into dots
+      const t1 = performance.now();
+      const drawn = () =>
+        [...(cb.current.getMain()?.querySelectorAll<HTMLElement>(".portrait") ?? [])].every(
+          (p) => p.dataset.ready || p.dataset.fallback,
+        );
+      while (!dead && !drawn() && performance.now() - t1 < 700) await nextFrames(1);
       const B = await Promise.race([capture(), new Promise<Cloud>((r) => setTimeout(() => r(emptyCloud()), 600))]);
       if (dead) return;
       // 3) one pan: the two pages sit side by side (the new one just off

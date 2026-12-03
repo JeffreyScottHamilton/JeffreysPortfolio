@@ -253,10 +253,6 @@ export default function Contact() {
                 </span>
               </h2>
               <span className="rule-accent" aria-hidden="true" />
-              <p className="x-contact-lead">
-                <span className="x-line">Good people. New ideas.</span>
-                <span className="x-line">Things worth making.</span>
-              </p>
               <p className="x-to-work">
                 <span>Let’s work together</span>
               </p>

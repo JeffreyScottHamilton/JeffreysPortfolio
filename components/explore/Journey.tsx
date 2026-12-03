@@ -9,11 +9,11 @@ import {
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { GLYPHS, usePortfolio } from "@/components/shared/context";
-import { contact, journey } from "@/content/portfolio";
+import { journey } from "@/content/portfolio";
 import { gallery, lifeVideo } from "@/content/media";
 import LifeVideo from "./LifeVideo";
 import PhotoWave from "./PhotoWave";
-import { AccentLines, YouTubeLinks } from "./parts";
+import { AccentLines } from "./parts";
 import { DotMorph } from "@/components/shared/dotText";
 import { ChapterDots, chapterAlpha } from "./chapterDots";
 import { buildHandoffSource, type HandoffSource } from "./handoff";
@@ -68,10 +68,6 @@ function sentences(text: string) {
 }
 
 const photos = gallery.filter((g) => g.status === "ready" && g.src);
-const ytLinks = [
-  { href: contact.youtube, name: "Jeffrey_Creates", note: "videos" },
-  { href: contact.vr, name: "JeffreyVR", note: "VR" },
-];
 
 /* ------------------------------------------------------------ scrub maths */
 
@@ -443,7 +439,6 @@ export default function Journey() {
                     <p className="x-chapter-aside">{aside.join(" ")}</p>
                   </>
                 ) : null}
-                {"media" in c && c.media ? <YouTubeLinks links={ytLinks} /> : null}
               </article>
             );
           })}
