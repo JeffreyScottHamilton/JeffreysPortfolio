@@ -6,6 +6,7 @@ import { usePortfolio } from "@/components/shared/context";
 import ContactList from "@/components/shared/ContactList";
 import { DotMorph, norm, play } from "@/components/shared/dotText";
 import { inertia } from "@/components/shared/inertia";
+import { directionSnap, SNAP_FEEL } from "@/components/shared/scrollSnap";
 import Arrival from "./Arrival";
 
 /** contact copy (forms from dots on arrival, dissolves into the reprise) */
@@ -205,13 +206,7 @@ export default function Contact() {
         start: "top top",
         end: "bottom bottom",
         // let go past the start and it finishes the reprise (and the loop)
-        snap: {
-          snapTo: (v: number, self?: ScrollTrigger) =>
-            v <= 0 || v >= 1 ? v : v < 0.08 ? 0 : (self?.direction ?? 1) > 0 ? 1 : 0,
-          duration: { min: 0.4, max: 0.9 },
-          delay: 0.1,
-          ease: "power2.inOut",
-        },
+        snap: { snapTo: directionSnap([0.08, 0.03]), ...SNAP_FEEL },
         onUpdate: (s) => vOut.follow(s.progress),
         onRefresh: (s) => {
           remeasure();

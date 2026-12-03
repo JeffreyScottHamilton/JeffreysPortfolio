@@ -11,19 +11,17 @@ import { faceRegion, norm } from "./absorb";
 import { DotMorph, play } from "@/components/shared/dotText";
 import { inertia } from "@/components/shared/inertia";
 import { Finale } from "./Finale";
+import { directionSnap, SNAP_FEEL } from "@/components/shared/scrollSnap";
 
 /** share of the hero pin that holds before anything turns into dots */
 const HOLD = 0.1;
-/** near the board end, letting go finishes the move */
-const EDGE = 0.08;
 /** hero pin length in viewport heights (the morph itself gets 2.8, scrubbed by the scroll) */
 const PIN_VH = 2.8 / (1 - HOLD);
 // Finale (contact → hero reprise): the contact sits solid for the first
-// FIN_HOLD of the pin before the rearrange starts; letting go snaps to
-// whichever end is nearer, so it never rests half-way.
+// FIN_HOLD of the pin before the rearrange starts; letting go carries on in
+// the direction scrolled (a small nudge at the contact springs back).
 const FIN_HOLD = 0.4;
 const FIN_VH = 0.6 / (1 - FIN_HOLD);
-const FIN_SNAP = FIN_HOLD + (1 - FIN_HOLD) * 0.4;
 
 /** Hero text that dissolves into dots and flies into the Plainkit card when the set piece starts. */
 const HERO_TEXT = [
@@ -97,6 +95,8 @@ export default function WorkMode() {
         start: "top 80%",
         end: "top 12%",
         invalidateOnRefresh: true,
+        // board ⇄ contact: letting go part-way finishes the arrival
+        snap: { snapTo: directionSnap(0.04), ...SNAP_FEEL },
         onUpdate: (s) => v.follow(s.progress),
         onToggle: (s) => {
           if (s.isActive) form.measure().then(() => form.update(v.value));
@@ -171,14 +171,9 @@ export default function WorkMode() {
       start: "bottom bottom",
       end: () => `+=${Math.round(innerHeight * FIN_VH)}`,
       pin: true,
-      // inside the hold, letting go springs back to the solid contact; past
-      // the first part of the rearrange it finishes into the reprise
-      snap: {
-        snapTo: (p: number) => (p < FIN_SNAP ? 0 : 1),
-        duration: { min: 0.35, max: 0.8 },
-        delay: 0.12,
-        ease: "power2.inOut",
-      },
+      // letting go carries on the way you scrolled: on to the reprise, or
+      // back to the solid contact (it takes a real push to leave the contact)
+      snap: { snapTo: directionSnap([FIN_HOLD * 0.4, 0.03]), ...SNAP_FEEL },
       pinSpacing: true,
       invalidateOnRefresh: true,
       onUpdate: (s) => v.follow(s.progress),
@@ -313,16 +308,9 @@ export default function WorkMode() {
         start: "top top",
         end: () => `+=${Math.round(innerHeight * PIN_VH)}`,
         pin: true,
-        // scroll snap: a nudge inside the hold springs back to the hero; past
-        // it, letting go finishes the move in the direction scrolled (hero ⇄
-        // board), so the page never rests half-way through the morph
-        snap: {
-          // only the ends snap: the morph itself is scrubbed by the reader
-          snapTo: (v: number) => (v < HOLD ? 0 : v > 1 - EDGE ? 1 : v),
-          duration: { min: 0.4, max: 0.9 },
-          delay: 0.12,
-          ease: "power2.inOut",
-        },
+        // scroll snap: a small scroll and letting go carries the morph on
+        // the way you scrolled, hero ⇄ board, and it settles there
+        snap: { snapTo: directionSnap(0.02), ...SNAP_FEEL, duration: { min: 0.7, max: 1.4 } },
         pinSpacing: true,
         refreshPriority: 2,
         invalidateOnRefresh: true,

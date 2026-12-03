@@ -204,3 +204,9 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
   (components/explore/Journey.tsx, `frameDots`). The 2022 chapter shows the
   YouTube channels as text links under a small "On YouTube" label.
 - Journey text: "Then a move to Lindon, and COVID."
+
+## Direction snapping on every scroll transition
+
+- `components/shared/scrollSnap.ts`: `directionSnap(nudge)` + `SNAP_FEEL`. Once you move a little past a rest point and let go, the page carries on in the last scroll direction and settles on the next stop.
+- Used by: Work hero ⇄ board pin (nudge 0.02), board ⇄ contact arrival (0.04), contact ⇄ reprise finale (0.16 forward so a small nudge at the contact springs back, 0.03 back), Explore contact reprise, and About chapters (6% forward / back).
+- Checked with wheel nudges: 120px at the hero settles on the board (2800) and back; board → contact settles formed (3592); About steps one chapter per nudge.

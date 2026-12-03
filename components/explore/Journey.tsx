@@ -18,6 +18,7 @@ import { DotMorph } from "@/components/shared/dotText";
 import { ChapterDots, chapterAlpha } from "./chapterDots";
 import { buildHandoffSource, type HandoffSource } from "./handoff";
 import { YearField, type YearSpec } from "./yearField";
+import { SNAP_FEEL } from "@/components/shared/scrollSnap";
 
 /**
  * Presentation for each chapter of `journey` (content/portfolio.ts).
@@ -294,8 +295,8 @@ export default function Journey() {
       trigger: el,
       start: "top bottom",
       end: "bottom bottom",
-      // let go between two years and it settles on one: the next year when
-      // you were heading that way and got a third of the way, else back
+      // let go between two years and it carries on the way you scrolled to
+      // the next one (a tiny nudge springs back)
       snap: {
         snapTo: (v: number, self?: ScrollTrigger) => {
           if (!self) return v;
@@ -307,12 +308,10 @@ export default function Journey() {
           const raw = clamp01((s - vh) / R) * LAST;
           const k0 = Math.floor(raw);
           const f = raw - k0;
-          const k = self.direction > 0 ? (f > 0.3 ? k0 + 1 : k0) : f < 0.7 ? k0 : k0 + 1;
+          const k = self.direction > 0 ? (f > 0.06 ? k0 + 1 : k0) : f < 0.94 ? k0 : k0 + 1;
           return (vh + (R * Math.min(LAST, k)) / LAST) / total;
         },
-        duration: { min: 0.35, max: 0.9 },
-        delay: 0.12,
-        ease: "power2.inOut",
+        ...SNAP_FEEL,
       },
       onUpdate: update,
       onRefresh: update,
