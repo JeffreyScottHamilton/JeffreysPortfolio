@@ -1,41 +1,70 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { SWEEP_COVER_MS, SWEEP_MS } from "./context";
+import {
+  DotPaths,
+  Palette,
+  clamp,
+  dotBudget,
+  easeIO,
+  emptyCloud,
+  fontsReady,
+  norm,
+  samplePictures,
+  sampleText,
+  scaledPitch,
+  smooth,
+  visibleTextBlocks,
+  type Cloud,
+} from "./dotText";
+
+/* timeline (ms) */
+const LIFT = 260; // the page turns to dots as black rises behind them; the swap happens under that
+const OUT = 720; // the old page's dots stream away
+const IN_AT = 240; // (from the start of OUT) the new page's dots start streaming in
+const IN = 820;
+const CLEAR_AT = IN_AT + IN - 140; // black falls away under the settling dots
+const CLEAR = 380;
+const END = IN_AT + IN + 300;
+const TRAVEL = 1.15; // × viewport width each dot travels
 
 /**
- * Halftone swipe between modes. The header tabs read left to right (Work,
- * About), so going to About the swipe travels right → left and going to Work
- * left → right (`dir`). A grid of dots grows in as a wave from the leading
- * edge until it covers the viewport; onMidpoint fires and the shell swaps
- * content and jumps to the top. The dots then shrink and slide off the far
- * edge in the same direction, revealing the new opening. One rAF loop.
+ * Mode switch as one swipe of dots. Everything on screen (text and pictures)
+ * becomes dots on a black screen, the dots stream off the side the page is
+ * leaving by (`dir` +1: towards the left, the new mode sits to the right), the
+ * shell swaps content at full black (onMidpoint), then the new page is
+ * sampled the same way and its dots stream in from the other side and settle
+ * into it while the black falls away (onReveal), onDone at the end.
  */
 export default function ModeSweep({
   run,
   dir,
+  getMain,
   onMidpoint,
   onReveal,
   onDone,
 }: {
   run: number; // increment to trigger a sweep
-  /** +1: the new mode sits to the right (sweep travels right → left); -1: left */
+  /** +1: the new mode sits to the right (dots travel right → left); -1: left */
   dir: 1 | -1;
+  getMain: () => HTMLElement | null;
   onMidpoint: () => void;
-  /** the dots start clearing: the new opening may begin animating */
+  /** the black is falling away: the new page shows */
   onReveal: () => void;
   onDone: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const cb = useRef({ onMidpoint, onReveal, onDone });
+  const cb = useRef({ onMidpoint, onReveal, onDone, getMain, dir });
   useEffect(() => {
-    cb.current = { onMidpoint, onReveal, onDone };
+    cb.current = { onMidpoint, onReveal, onDone, getMain, dir };
   });
   useEffect(() => {
     if (!run) return;
     const c = canvas.current;
     const ctx = c?.getContext("2d");
+    const { dir: d } = cb.current;
     if (!c || !ctx) {
       cb.current.onMidpoint();
+      const T0 = performance.now();
       cb.current.onReveal();
       cb.current.onDone();
       return;
@@ -46,132 +75,159 @@ export default function ModeSweep({
     c.width = Math.round(w * dpr);
     c.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const css = getComputedStyle(document.documentElement);
-    // both modes share the night palette
-    const fill = css.getPropertyValue("--night").trim() || "#050505";
+    const night =
+      getComputedStyle(document.documentElement).getPropertyValue("--night").trim() || "#050505";
+    const pal = new Palette();
+    let dead = false;
+    let tIn = 0;
 
-    const cell = 16;
-    const cols = Math.ceil(w / cell) + 1,
-      rows = Math.ceil(h / cell) + 1;
-    const n = cols * rows;
-    const seed = new Float32Array(n);
-    /** 0 at the edge the swipe enters from, 1 at the far edge */
-    const lead = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const v = Math.sin(i * 12.9898 + run * 7.13) * 43758.5453;
-      seed[i] = v - Math.floor(v);
-      const u = Math.min(1, ((i % cols) * cell) / w);
-      // a slight lean so the front is not a straight vertical line
-      const y = Math.floor(i / cols) * cell;
-      lead[i] = Math.min(1, Math.max(0, (dir > 0 ? 1 - u : u) * 0.9 + (y / h) * 0.1));
-    }
-    const rMax = cell * 0.76; // a dot this size overlaps its neighbours
-    const hold = 120; // ms of full cover while React commits the swap
-    const outStart = SWEEP_COVER_MS + hold;
-    const outLen = SWEEP_MS - outStart;
-    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-    const clamp = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
-
-    // Both modes share the night tone, so the cover alone would be unseen:
-    // a band of light halftone dots rides the front of the wave and shows
-    // which way the page is going.
-    const ink = css.getPropertyValue("--ink").trim() || "#f4f1ea";
-    // each dot's own window is short, so the wave reads as a front that
-    // travels across the screen rather than the whole grid at once
-    const COVER_W = 0.27,
-      CLEAR_W = 0.32;
-    const coverAt = (i: number) => lead[i] * 0.62 + seed[i] * 0.08;
-    const clearAt = (i: number) => lead[i] * 0.58 + seed[i] * 0.1;
-    const edge = (p: number, delayOf: (i: number) => number, win: number, drift: number) => {
-      ctx.fillStyle = ink;
-      ctx.globalAlpha = 0.55;
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        const d = delayOf(i);
-        const k = (p - d) / win;
-        if (k <= 0 || k >= 1) continue;
-        const r = cell * 0.2 * Math.sin(Math.PI * k);
-        if (r < 0.3) continue;
-        const x = (i % cols) * cell - dir * drift * ease(k) * (18 + seed[i] * 46),
-          y = Math.floor(i / cols) * cell;
-        ctx.moveTo(x + r, y);
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+    /** what is on screen in `main`, as dots (viewport px) */
+    const capture = async (): Promise<Cloud> => {
+      const main = cb.current.getMain();
+      if (!main) return emptyCloud();
+      await fontsReady();
+      const budget = dotBudget();
+      const pics = new Set<HTMLElement>();
+      for (const e of main.querySelectorAll<HTMLElement>("img, canvas")) {
+        const r = e.getBoundingClientRect();
+        if (r.width < 24 || r.height < 24 || r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
+        if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        if (e.parentElement) pics.add(e.parentElement);
       }
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = fill;
+      const [T, P] = await Promise.all([
+        sampleText(visibleTextBlocks(main), {
+          palette: pal,
+          pitch: scaledPitch,
+          skipHidden: false,
+          maxDots: Math.round(budget * 0.45),
+        }).catch(emptyCloud),
+        Promise.resolve(
+          pics.size
+            ? samplePictures([...pics], { palette: pal, origin: { left: 0, top: 0 }, maxDots: Math.round(budget * 0.45) })
+            : emptyCloud(),
+        ),
+      ]);
+      const n = T.n + P.n;
+      const out: Cloud = { n, x: new Float32Array(n), y: new Float32Array(n), r: new Float32Array(n), c: new Uint16Array(n) };
+      // pictures first, text drawn over them
+      for (const [k, src] of [[0, P], [P.n, T]] as const) {
+        out.x.set(src.x, k);
+        out.y.set(src.y, k);
+        out.r.set(src.r, k);
+        out.c.set(src.c, k);
+      }
+      return out;
+    };
+    const seedOf = (i: number) => {
+      const v = Math.sin(i * 12.9898 + run * 7.13) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    /** 0 for the dots at the front of the swipe, 1 at the back */
+    const leadOf = (x: number) => clamp(d > 0 ? x / w : 1 - x / w);
+
+    const draw = (bg: number, cloud: Cloud | null, pos: (i: number) => [number, number, number] | null, alpha: number) => {
+      ctx.clearRect(0, 0, w, h);
+      if (bg > 0) {
+        ctx.globalAlpha = bg;
+        ctx.fillStyle = night;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
+      }
+      if (!cloud || alpha <= 0) return;
+      const P = new DotPaths(w, h);
+      for (let i = 0; i < cloud.n; i++) {
+        const q = pos(i);
+        if (q) P.add(cloud.c[i], q[0], q[1], q[2]);
+      }
+      P.fill(ctx, pal, alpha);
+    };
+    /** a dot's progress through a stream: front first, a little ragged */
+    const stream = (q: number, i: number, x: number) => {
+      const delay = leadOf(x) * 0.32 + seedOf(i) * 0.12;
+      return easeIO(clamp((q - delay) / 0.56));
     };
 
-    let swapped = false,
-      revealed = false,
-      raf = 0;
-    // Virtual clock: a long frame (the new mode mounting under full cover)
-    // pauses the animation instead of skipping most of the reveal.
-    let t = 0,
-      last = performance.now();
-    const frame = (now: number) => {
-      t += Math.min(Math.max(0, now - last), 34);
-      last = now;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = fill;
-      if (t < SWEEP_COVER_MS) {
-        // grow: a wave from the leading edge, ragged by a little noise
-        const p = t / SWEEP_COVER_MS;
-        if (p > 0.97) ctx.fillRect(0, 0, w, h);
-        else {
-          ctx.beginPath();
-          for (let i = 0; i < n; i++) {
-            const k = ease(clamp((p - coverAt(i)) / COVER_W));
-            if (k <= 0) continue;
-            const x = (i % cols) * cell,
-              y = Math.floor(i / cols) * cell;
-            const r = rMax * k;
-            ctx.moveTo(x + r, y);
-            ctx.arc(x, y, r, 0, Math.PI * 2);
+    let raf = 0;
+    const loop = (fn: (dt: number) => boolean) => {
+      let last = performance.now();
+      const frame = (now: number) => {
+        if (dead) return;
+        // virtual clock: a long frame pauses instead of skipping ahead
+        const dt = Math.min(Math.max(0, now - last), 34);
+        last = now;
+        if (fn(dt)) raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+    };
+    const nextFrames = (k: number) =>
+      new Promise<void>((res) => {
+        const f = () => (k-- <= 0 ? res() : requestAnimationFrame(f));
+        requestAnimationFrame(f);
+      });
+
+    (async () => {
+      // 1) the page as it is, as dots, while black rises behind them
+      const A = await Promise.race([capture(), new Promise<Cloud>((r) => setTimeout(() => r(emptyCloud()), 400))]);
+      if (dead) return;
+      await new Promise<void>((done) => {
+        let t = 0;
+        loop((dt) => {
+          t += dt;
+          draw(smooth(norm(t, 0, LIFT)), A, (i) => [A.x[i], A.y[i], A.r[i]], 1);
+          if (t < LIFT) return true;
+          done();
+          return false;
+        });
+      });
+      if (dead) return;
+      // 2) swap under the black (the dots hold still while the new page mounts)
+      cb.current.onMidpoint();
+      await nextFrames(2);
+      const B = await Promise.race([capture(), new Promise<Cloud>((r) => setTimeout(() => r(emptyCloud()), 600))]);
+      if (dead) return;
+      // 3) one pan: the old dots stream out, the new page's dots stream in behind them
+      let revealed = false;
+      loop((dt) => {
+        tIn += dt;
+        const bg = 1 - smooth(norm(tIn, CLEAR_AT, CLEAR_AT + CLEAR));
+        const P = new DotPaths(w, h);
+        const qo = norm(tIn, 0, OUT);
+        if (qo < 1)
+          for (let i = 0; i < A.n; i++) {
+            const e = stream(qo, i, A.x[i]);
+            const x = A.x[i] - d * w * TRAVEL * e;
+            if (x < -10 || x > w + 10) continue;
+            P.add(A.c[i], x, A.y[i] + Math.sin(seedOf(i) * 40) * 10 * e, A.r[i] * (1 - 0.25 * e));
           }
-          ctx.fill();
-          edge(p, coverAt, COVER_W, 0);
+        const qi = norm(tIn, IN_AT, IN_AT + IN);
+        if (qi > 0)
+          for (let i = 0; i < B.n; i++) {
+            const e = stream(qi, i, B.x[i]);
+            const x = B.x[i] + d * w * TRAVEL * (1 - e);
+            if (x < -10 || x > w + 10) continue;
+            P.add(B.c[i], x, B.y[i] + Math.sin(seedOf(i + 7) * 40) * 10 * (1 - e), B.r[i] * (0.75 + 0.25 * e));
+          }
+        ctx.clearRect(0, 0, w, h);
+        if (bg > 0) {
+          ctx.globalAlpha = bg;
+          ctx.fillStyle = night;
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = 1;
         }
-      } else if (t < outStart) {
-        ctx.fillRect(0, 0, w, h);
-      } else {
-        // shrink + slide on: the leading edge clears first and the dots
-        // drift the way the swipe travels, off the far edge
-        const p = clamp((t - outStart) / outLen);
-        ctx.beginPath();
-        for (let i = 0; i < n; i++) {
-          const k = clamp((p - clearAt(i)) / CLEAR_W);
-          if (k >= 1) continue;
-          const e = ease(k);
-          const gx = (i % cols) * cell,
-            gy = Math.floor(i / cols) * cell;
-          const push = e * (18 + seed[i] * 46);
-          const x = gx - dir * push,
-            y = gy;
-          const r = rMax * (1 - e);
-          if (r < 0.3) continue;
-          ctx.moveTo(x + r, y);
-          ctx.arc(x, y, r, 0, Math.PI * 2);
+        P.fill(ctx, pal, 1 - smooth(norm(tIn, IN_AT + IN - 40, END)));
+        if (!revealed && tIn >= CLEAR_AT) {
+          revealed = true;
+          cb.current.onReveal();
         }
-        ctx.fill();
-        edge(p, clearAt, CLEAR_W, 1);
-      }
-      if (!swapped && t >= SWEEP_COVER_MS) {
-        swapped = true;
-        cb.current.onMidpoint();
-      }
-      if (!revealed && t >= outStart) {
-        revealed = true;
-        cb.current.onReveal();
-      }
-      if (t < SWEEP_MS) raf = requestAnimationFrame(frame);
-      else {
+        if (tIn < END) return true;
         ctx.clearRect(0, 0, w, h);
         cb.current.onDone();
-      }
-    };
-    raf = requestAnimationFrame(frame);
+        return false;
+      });
+    })();
+
     return () => {
+      dead = true;
       cancelAnimationFrame(raf);
       ctx.clearRect(0, 0, w, h);
     };

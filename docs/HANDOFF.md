@@ -225,3 +225,16 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - The outgoing page's text gathers into the tab you clicked: `IntroDots.dissolve(main, ms, to)` now takes a target, here `tabSide(next)`, a small region on that tab. The new title and support text then pour out of the same tab (`form` sources). Tabs carry `data-mode`.
 - While switching, the header (z 57) and the dot layer (z 56) ride above the sweep (z 55), so the dots are seen landing on and leaving the tab.
 - The switch is a little calmer: `SWEEP_MS` 1100 → 1350 and `SWEEP_COVER_MS` 450 → 560.
+
+## Mode switch: the whole page swipes as dots
+
+Clicking Work or About now turns everything on screen into dots: the text and the pictures, including the portrait. The dots sit on a black screen.
+
+1. The page swaps under the black while the dots hold still. This hides the cost of mounting the new mode.
+2. The old dots stream off one side as the new page's dots stream in from the other, in one pan. Going to About, content moves left; going to Work, it moves right.
+3. The new dots settle onto the new page's real text and portrait, the black fades out, and the dots fade into the live page.
+
+- Everything lives in `components/shared/ModeSweep.tsx`. It captures with `sampleText(visibleTextBlocks(main))` plus `samplePictures` (now exported from `dotText.ts`) for the visible `img` and `canvas` elements. The timeline constants are at the top of the file.
+- `Portfolio.tsx` only sets `data-switching`, which keeps the header above the black, and swaps the mode at `onMidpoint`. The old dissolve-into-the-tab and the intro-beat replay after a switch are gone, and so are `SWITCH_INTRO`, `SWEEP_MS` and `SWEEP_COVER_MS`.
+- With reduced motion, the switch is still an instant swap.
+- In headless Chromium, mounting the new mode takes 0.5–1s. During that time the dots hold as "the page made of dots" before they move.

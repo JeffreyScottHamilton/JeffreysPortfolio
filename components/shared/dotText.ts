@@ -789,7 +789,7 @@ function samplePicture(
 }
 
 /** Several pictures, the dot budget split by on-page area. */
-function samplePictures(
+export function samplePictures(
   els: HTMLElement[],
   o: { palette: Palette; origin: { left: number; top: number }; maxDots: number; pick?: "img" | "canvas" },
 ): Cloud {

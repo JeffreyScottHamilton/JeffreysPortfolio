@@ -10,12 +10,9 @@ import {
   TYPE_AT,
   TYPE_MS,
   PortfolioContext,
-  SWEEP_COVER_MS,
-  SWITCH_INTRO,
   type Mode,
 } from "./shared/context";
 import { IntroDots } from "./shared/introDots";
-import type { Side } from "./shared/dotText";
 import WorkMode from "./work/WorkMode";
 import ExploreMode from "./explore/ExploreMode";
 
@@ -36,12 +33,10 @@ export default function Portfolio() {
   const [sweep, setSweep] = useState<{ run: number; dir: 1 | -1 }>({ run: 0, dir: 1 });
   const pending = useRef<Mode | null>(null);
   const introTimer = useRef<number[]>([]);
-  const switchTimer = useRef<number[]>([]);
   /** set when a swap is committed; the next mode effect scrolls to the top */
   const swapped = useRef<"intro" | "plain" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   /** text ⇄ dots of the mode switch (outgoing dissolve, then the new opening) */
-  const switchDots = useRef<IntroDots | null>(null);
 
   // Hydrate: restore mode, decide on intro, watch reduced motion.
   useEffect(() => {
@@ -282,32 +277,17 @@ export default function Portfolio() {
       pending.current = null;
       return;
     }
-    // the page tone eases toward the new background under the dots, and
-    // the text on screen dissolves into dots as the cover forms
+    // the page on screen becomes dots on black; they stream out one side,
+    // the new page's dots stream in from the other (ModeSweep does both)
     root.current?.setAttribute("data-switching", next);
-    switchDots.current?.cancel();
-    const main = root.current?.querySelector<HTMLElement>("main");
-    if (main) {
-      // the outgoing text gathers into the tab that was clicked
-      switchDots.current = new IntroDots();
-      switchDots.current.dissolve(main, SWEEP_COVER_MS, tabSide(next, 0.5));
-    }
     // tabs read Work | About: About sits to the right, so its page comes in from the right
     setSweep((s) => ({ run: s.run + 1, dir: next === "explore" ? 1 : -1 }));
   };
 
-  /** Called at full cover: swap content and arm the top-of-page replay. */
+  /** Called at full black: swap content (sampled for the incoming dots). */
   const applySwap = () => {
     const next = pending.current;
-    const el = root.current;
     if (!next) return;
-    switchTimer.current.forEach(clearTimeout);
-    // (the outgoing dots stay heaped on the tab until the reveal takes over)
-    if (el && !reducedMotion) {
-      // new content mounts already scattered/hidden; beats start on reveal
-      el.dataset.introKind = "switch";
-      el.dataset.introStage = "field";
-    }
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     swapped.current = reducedMotion ? "plain" : "intro";
     setMode(next);
@@ -319,76 +299,13 @@ export default function Portfolio() {
     const el = root.current;
     if (!kind || !el) return;
     swapped.current = null;
-    el.removeAttribute("data-switching");
+    // (data-switching stays on until the swipe reveals the new page)
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     requestAnimationFrame(() => {
       ScrollTrigger.refresh();
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     });
   }, [mode]);
-
-  /** Short replay of the intro beats once the dots start clearing. */
-  const runSwitchIntro = () => {
-    const el = root.current;
-    if (!el || el.dataset.introKind !== "switch") return;
-    switchTimer.current.forEach(clearTimeout);
-    const stages: [string, number][] = [
-      ["title", SWITCH_INTRO.title],
-      ["portrait", SWITCH_INTRO.portrait],
-      ["support", SWITCH_INTRO.support],
-    ];
-    switchTimer.current = stages.map(([name, t]) =>
-      window.setTimeout(() => (el.dataset.introStage = name), t),
-    );
-    // the new opening's text forms from dots as the cover clears
-    switchDots.current?.cancel();
-    const main = el.querySelector<HTMLElement>("main");
-    if (main) {
-      switchDots.current = new IntroDots();
-      switchDots.current.form(
-        main,
-        {
-          title: { at: SWITCH_INTRO.title, dur: 700 },
-          support: { at: SWITCH_INTRO.support, dur: SWITCH_INTRO.done - SWITCH_INTRO.support - 30 },
-        },
-        // the new opening pours out of the tab it was called from
-        () => tabSide(pending.current ?? mode, 0.6),
-        () => tabSide(pending.current ?? mode, 0.9),
-      );
-    }
-    switchTimer.current.push(
-      window.setTimeout(() => {
-        el.dataset.introStage = "done";
-        delete el.dataset.introKind;
-        switchDots.current?.cancel();
-        switchDots.current = null;
-      }, SWITCH_INTRO.done),
-    );
-  };
-
-  useEffect(
-    () => () => {
-      switchTimer.current.forEach(clearTimeout);
-      switchDots.current?.cancel();
-    },
-    [],
-  );
-
-  /** dots heaped on the header tab for `m` (`spread`: how loose the heap is) */
-  const tabSide = (m: Mode, spread: number): Side => ({
-    region: () => {
-      const b = root.current
-        ?.querySelector<HTMLElement>(`.mode-switch button[data-mode="${m}"]`)
-        ?.getBoundingClientRect();
-      if (!b) return { x: innerWidth / 2, y: 40, rx: 40, ry: 12 };
-      return {
-        x: b.left + b.width / 2,
-        y: b.top + b.height / 2,
-        rx: Math.max(14, (b.width / 2) * spread),
-        ry: Math.max(6, (b.height / 4) * spread),
-      };
-    },
-  });
 
   return (
     <PortfolioContext.Provider
@@ -429,9 +346,12 @@ export default function Portfolio() {
         <ModeSweep
           run={sweep.run}
           dir={sweep.dir}
+          getMain={() => root.current?.querySelector<HTMLElement>("main") ?? null}
           onMidpoint={applySwap}
-          onReveal={runSwitchIntro}
+          onReveal={() => {}}
           onDone={() => {
+            // the header drops back under page overlays only once the dots are gone
+            root.current?.removeAttribute("data-switching");
             pending.current = null;
           }}
         />
