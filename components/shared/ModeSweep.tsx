@@ -18,13 +18,13 @@ import {
 } from "./dotText";
 
 /* timeline (ms) */
-const LIFT = 260; // the page turns to dots as black rises behind them; the swap happens under that
-const OUT = 720; // the old page's dots stream away
-const IN_AT = 240; // (from the start of OUT) the new page's dots start streaming in
-const IN = 820;
-const CLEAR_AT = IN_AT + IN - 140; // black falls away under the settling dots
-const CLEAR = 380;
-const END = IN_AT + IN + 300;
+const LIFT = 150; // the page turns to dots as black rises behind them; the swap happens under that
+const OUT = 470; // the old page's dots stream away
+const IN_AT = 130; // (from the start of OUT) the new page's dots start streaming in
+const IN = 560;
+const CLEAR_AT = IN_AT + IN - 110; // black falls away under the settling dots
+const CLEAR = 260;
+const END = IN_AT + IN + 190;
 const TRAVEL = 1.15; // × viewport width each dot travels
 
 /**
@@ -181,8 +181,14 @@ export default function ModeSweep({
       });
       if (dead) return;
       // 2) swap under the black (the dots hold still while the new page mounts)
+      const oldMain = cb.current.getMain();
       cb.current.onMidpoint();
-      await nextFrames(2);
+      // sample only once the new page has replaced the old one (else the old
+      // page, already scrolled back to its top, would be what streams in)
+      const t0 = performance.now();
+      do await nextFrames(1);
+      while (!dead && cb.current.getMain() === oldMain && performance.now() - t0 < 2000);
+      await nextFrames(1);
       const B = await Promise.race([capture(), new Promise<Cloud>((r) => setTimeout(() => r(emptyCloud()), 600))]);
       if (dead) return;
       // 3) one pan: the old dots stream out, the new page's dots stream in behind them

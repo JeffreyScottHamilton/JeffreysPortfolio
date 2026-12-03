@@ -32,6 +32,8 @@ export default function Portfolio() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [sweep, setSweep] = useState<{ run: number; dir: 1 | -1 }>({ run: 0, dir: 1 });
   const pending = useRef<Mode | null>(null);
+  /** the tab marked in the header: moves the moment a tab is clicked */
+  const [tab, setTab] = useState<Mode | null>(null);
   const introTimer = useRef<number[]>([]);
   /** set when a swap is committed; the next mode effect scrolls to the top */
   const swapped = useRef<"intro" | "plain" | null>(null);
@@ -272,6 +274,7 @@ export default function Portfolio() {
     if (next === mode || pending.current) return;
     if (introPlaying) skipIntro(false);
     pending.current = next;
+    setTab(next);
     if (reducedMotion) {
       applySwap();
       pending.current = null;
@@ -327,7 +330,7 @@ export default function Portfolio() {
           Skip to content
         </a>
         <Header
-          mode={mode}
+          mode={tab ?? mode}
           onMode={changeMode}
           disabled={!hydrated}
         />
@@ -353,6 +356,7 @@ export default function Portfolio() {
             // the header drops back under page overlays only once the dots are gone
             root.current?.removeAttribute("data-switching");
             pending.current = null;
+            setTab(null);
           }}
         />
       </div>

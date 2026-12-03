@@ -191,6 +191,7 @@ main {
   pointer-events: auto;
 }
 .mode-switch {
+  position: relative;
   display: flex;
   gap: clamp(18px, 2.2vw, 36px);
 }
@@ -206,24 +207,21 @@ main {
   cursor: pointer;
   transition: color 0.2s ease;
 }
-.mode-switch button::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 2px;
-  height: 3px;
-  background: var(--ink);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.28s var(--ease-out);
-}
 .mode-switch button[aria-pressed="true"] {
   color: var(--ink);
   font-weight: 600;
 }
-.mode-switch button[aria-pressed="true"]::after {
-  transform: scaleX(1);
+.mode-ink {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  width: 100px; /* scaled to the tab's width by Header */
+  height: 3px;
+  background: var(--ink);
+  transform-origin: left;
+  opacity: 0; /* until placed */
+  pointer-events: none;
+  will-change: transform;
 }
 @media (hover: hover) {
   .mode-switch button:hover {
