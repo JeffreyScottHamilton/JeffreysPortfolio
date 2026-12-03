@@ -96,17 +96,20 @@ export default function ModeSweep({
       await fontsReady();
       const budget = dotBudget();
       const pics = new Set<HTMLElement>();
+      const boxes = new Set<string>();
       for (const e of main.querySelectorAll<HTMLElement>("img, canvas")) {
         const r = e.getBoundingClientRect();
         if (r.width < 24 || r.height < 24 || r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
         if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         // a faded-out picture still has its pixels: skip it unless it shows
         if (shownOpacity(e) < 0.35) continue;
-        // the picture itself (its container can hold hidden ones, like the Work
-        // hero portrait under the board); a canvas effect drawn from a photo
-        // beside it (the halftone portrait) is sampled from that photo
-        const photo = e instanceof HTMLCanvasElement ? e.parentElement?.querySelector<HTMLImageElement>(":scope > img") : null;
-        pics.add(photo && photo.complete && photo.naturalWidth > 0 ? photo : e);
+        // the picture itself, as drawn on screen (its container can hold
+        // hidden ones, like the Work hero portrait under the board); one per
+        // box (the portrait's glow canvas sits on the same box as its dots)
+        const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
+        if (boxes.has(key)) continue;
+        boxes.add(key);
+        pics.add(e);
       }
       const [T, P] = await Promise.all([
         sampleText(visibleTextBlocks(main), {
@@ -117,7 +120,7 @@ export default function ModeSweep({
         }).catch(emptyCloud),
         Promise.resolve(
           pics.size
-            ? samplePictures([...pics], { palette: pal, origin: { left: 0, top: 0 }, maxDots: Math.round(budget * 0.45) })
+            ? samplePictures([...pics], { palette: pal, origin: { left: 0, top: 0 }, maxDots: Math.round(budget * 0.45), ground: night })
             : emptyCloud(),
         ),
       ]);

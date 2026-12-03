@@ -254,3 +254,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 
 - Cause: the swipe sampled the *container* of each visible picture, and `samplePicture` takes the first img/canvas inside it. On the Work board the visible `canvas.wk-morph` shares `.wk-stage` with the hidden hero portrait, so the hidden portrait was turned into dots and streamed across.
 - Fix (`ModeSweep.tsx` capture): sample the visible picture element itself; a canvas effect with a photo beside it (the halftone `.portrait`) is sampled from that photo (`:scope > img`) so it still comes in as a clear face. `samplePicture` accepts a picture element directly (a passed img is used even when its own opacity is 0, as the portrait photo's is).
+
+## Swipe dots match the portrait (no colour, no growing)
+
+- The previous fix sampled the portrait's source photo, which is full colour (its grayscale is a CSS filter) and gave coarse dots, so the face arrived big and coloured, then snapped to the gray halftone.
+- Now the swipe samples the picture exactly as drawn on screen (the halftone canvas; one per box, so the glow canvas on the same box is skipped). `samplePictures` takes `ground` (the page colour): a dot's size is its contrast with the page, so bright dots on black come through at full strength instead of faint.

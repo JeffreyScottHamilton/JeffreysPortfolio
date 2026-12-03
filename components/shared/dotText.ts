@@ -765,9 +765,19 @@ const domOf = (s: Side) => (isText(s) ? s.fade ?? s.text : isPic(s) ? s.fade ?? 
  * box. Dark / opaque pixels make larger dots; each dot keeps the pixel's
  * colour (quantised so the palette stays small).
  */
+type PicOpts = {
+  palette: Palette;
+  origin: { left: number; top: number };
+  maxDots: number;
+  pick?: "img" | "canvas";
+  /** the page colour behind the picture: a dot's size is its contrast with
+   * it (default: ink on paper, dark pixels make the big dots) */
+  ground?: string;
+};
+
 function samplePicture(
   el: HTMLElement,
-  o: { palette: Palette; origin: { left: number; top: number }; maxDots: number; pick?: "img" | "canvas" },
+  o: PicOpts,
 ): Cloud {
   const sel = o.pick ?? "img, canvas";
   // the element itself when it is a picture (the mode swipe passes exactly
@@ -776,7 +786,7 @@ function samplePicture(
   const src = cands.find((e) => {
     const r = e.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return false;
-    if (e instanceof HTMLImageElement) return e.complete && e.naturalWidth > 0 && (e === el || getComputedStyle(e).opacity !== "0");
+    if (e instanceof HTMLImageElement) return e.complete && e.naturalWidth > 0 && getComputedStyle(e).opacity !== "0";
     return e.width > 0 && e.height > 0;
   });
   if (!src) return emptyCloud();
@@ -795,7 +805,7 @@ function samplePicture(
 /** Several pictures, the dot budget split by on-page area. */
 export function samplePictures(
   els: HTMLElement[],
-  o: { palette: Palette; origin: { left: number; top: number }; maxDots: number; pick?: "img" | "canvas" },
+  o: PicOpts,
 ): Cloud {
   if (els.length === 1) return samplePicture(els[0], o);
   const area = els.map((e) => {
@@ -817,11 +827,21 @@ export function samplePictures(
   return out;
 }
 
+/** luminance (0-1) of a CSS colour */
+function groundLum(css: string) {
+  const c = document.createElement("canvas").getContext("2d");
+  if (!c) return 0;
+  c.fillStyle = css;
+  c.fillRect(0, 0, 1, 1);
+  const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
 function halftonePass(
   src: HTMLImageElement | HTMLCanvasElement,
   r: DOMRect,
   pitch: number,
-  o: { palette: Palette; origin: { left: number; top: number } },
+  o: { palette: Palette; origin: { left: number; top: number }; ground?: string },
 ): Cloud | null {
   const cols = Math.max(1, Math.floor(r.width / pitch));
   const rows = Math.max(1, Math.floor(r.height / pitch));
@@ -856,12 +876,13 @@ function halftonePass(
   const rs: number[] = [];
   const cs: number[] = [];
   const q = (v: number) => Math.min(255, Math.round(v / 40) * 40);
+  const gl = o.ground ? groundLum(o.ground) : null;
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++) {
       const k = (j * cols + i) * 4;
       const a = data[k + 3] / 255;
       const lum = (0.2126 * data[k] + 0.7152 * data[k + 1] + 0.0722 * data[k + 2]) / 255;
-      const w = a * (1 - 0.82 * lum);
+      const w = gl == null ? a * (1 - 0.82 * lum) : a * Math.min(1, Math.abs(lum - gl) * 1.15);
       if (w < 0.08) continue;
       xs.push(r.left - o.origin.left + (i + 0.5) * (r.width / cols));
       ys.push(r.top - o.origin.top + (j + 0.5) * (r.height / rows));
