@@ -190,6 +190,8 @@ export default function Contact() {
         trigger: sec,
         start: "top bottom",
         end: "top top",
+        // last year ⇄ contact: letting go part-way carries on and settles
+        snap: { snapTo: directionSnap(0.06), ...SNAP_FEEL },
         onToggle: (s) => {
           if (s.isActive) measureIn();
         },

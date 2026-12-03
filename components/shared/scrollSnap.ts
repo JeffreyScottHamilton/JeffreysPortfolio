@@ -15,9 +15,12 @@ export function directionSnap(nudge: number | [number, number] = 0.03) {
   };
 }
 
-/** the shared feel: a quick start after letting go, eased to a firm stop */
+/** the shared feel: an unhurried glide after letting go, eased to a soft, firm stop */
 export const SNAP_FEEL = {
-  duration: { min: 0.45, max: 1 },
-  delay: 0.06,
-  ease: "power3.inOut",
+  duration: { min: 1, max: 1.8 },
+  delay: 0.1,
+  ease: "power2.inOut",
 } as const;
+
+/** the long set pieces (the Work hero ⇄ board morph) glide slower still */
+export const SNAP_SLOW = { ...SNAP_FEEL, duration: { min: 1.6, max: 2.6 } } as const;

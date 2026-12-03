@@ -210,3 +210,10 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - `components/shared/scrollSnap.ts`: `directionSnap(nudge)` + `SNAP_FEEL`. Once you move a little past a rest point and let go, the page carries on in the last scroll direction and settles on the next stop.
 - Used by: Work hero ⇄ board pin (nudge 0.02), board ⇄ contact arrival (0.04), contact ⇄ reprise finale (0.16 forward so a small nudge at the contact springs back, 0.03 back), Explore contact reprise, and About chapters (6% forward / back).
 - Checked with wheel nudges: 120px at the hero settles on the board (2800) and back; board → contact settles formed (3592); About steps one chapter per nudge.
+
+## Slower, stickier snaps; About snaps everywhere
+
+- `SNAP_FEEL` is now 1–1.8s (was 0.45–1s); the Work hero ⇄ board morph uses `SNAP_SLOW` (1.6–2.6s). Measured: hero → board ≈2.3s, board → contact ≈1.3s.
+- Work: hero needs ~140px (5%) before it leaves; board ⇄ contact is one step from the board at rest (2800 at 1440×900) to the contact at rest (3700, where the finale pin starts), so there is no free zone in between.
+- About: added arrival ⇄ first year (in the Journey snap) and last year ⇄ contact (Explore contact arrival trigger). Every stop now snaps: 0 → 900 → …years… → 3780 → 4680.
+- The gallery test now scrolls to the first year's rest instead of `scrollIntoViewIfNeeded` (a half-way position snaps on).

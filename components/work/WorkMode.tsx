@@ -11,7 +11,7 @@ import { faceRegion, norm } from "./absorb";
 import { DotMorph, play } from "@/components/shared/dotText";
 import { inertia } from "@/components/shared/inertia";
 import { Finale } from "./Finale";
-import { directionSnap, SNAP_FEEL } from "@/components/shared/scrollSnap";
+import { directionSnap, SNAP_FEEL, SNAP_SLOW } from "@/components/shared/scrollSnap";
 
 /** share of the hero pin that holds before anything turns into dots */
 const HOLD = 0.1;
@@ -95,8 +95,6 @@ export default function WorkMode() {
         start: "top 80%",
         end: "top 12%",
         invalidateOnRefresh: true,
-        // board ⇄ contact: letting go part-way finishes the arrival
-        snap: { snapTo: directionSnap(0.04), ...SNAP_FEEL },
         onUpdate: (s) => v.follow(s.progress),
         onToggle: (s) => {
           if (s.isActive) form.measure().then(() => form.update(v.value));
@@ -108,11 +106,24 @@ export default function WorkMode() {
           form.measure().then(() => form.update(v.value));
         },
       });
+      // board ⇄ contact as one sticky step, from the board at rest to the
+      // contact at rest (where the finale pin starts): letting go part-way
+      // carries on the way you scrolled, so it never rests in between
+      const fin = el.querySelector<HTMLElement>(".wk-finale-in");
+      const step = ScrollTrigger.create({
+        trigger: contact,
+        start: "top bottom",
+        endTrigger: fin ?? contact,
+        end: fin ? "bottom bottom" : "top 12%",
+        invalidateOnRefresh: true,
+        snap: { snapTo: directionSnap(0.08), ...SNAP_FEEL },
+      });
       v.jump(st.progress);
       form.measure().then(() => form.update(v.value));
       return () => {
         v.stop();
         st.kill();
+        step.kill();
       };
     });
     mm.add("(max-width: 720px)", () => {
@@ -310,7 +321,7 @@ export default function WorkMode() {
         pin: true,
         // scroll snap: a small scroll and letting go carries the morph on
         // the way you scrolled, hero ⇄ board, and it settles there
-        snap: { snapTo: directionSnap(0.02), ...SNAP_FEEL, duration: { min: 0.7, max: 1.4 } },
+        snap: { snapTo: directionSnap(0.05), ...SNAP_SLOW },
         pinSpacing: true,
         refreshPriority: 2,
         invalidateOnRefresh: true,

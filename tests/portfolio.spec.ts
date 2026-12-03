@@ -111,7 +111,13 @@ test("Explore: clicking the photo advances it; the hint shows until the first cl
   const errs = errors(page);
   await page.goto("/");
   const frame = page.locator("[data-gallery]");
-  await frame.scrollIntoViewIfNeeded();
+  // rest on the first year (half-way scrolls snap on to the next stop)
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const j = document.getElementById("journey");
+    if (j) scrollTo(0, j.getBoundingClientRect().top + scrollY);
+  });
+  await page.waitForTimeout(2500);
   const hint = frame.locator(".photo-wave-hint");
   await expect(hint).toHaveClass(/is-on/, { timeout: 5000 });
   const img = frame.locator("img").first();

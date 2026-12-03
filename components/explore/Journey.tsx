@@ -304,7 +304,12 @@ export default function Journey() {
           const total = self.end - self.start;
           const R = total - vh;
           const s = v * total;
-          if (R <= 0 || s < vh * 0.6 || s >= total) return v;
+          if (R <= 0 || s >= total) return v;
+          // arrival ⇄ first year: a small scroll carries on to the next stop
+          if (s < vh) {
+            const down = self.direction > 0;
+            return down ? (s > vh * 0.06 ? vh / total : 0) : s > vh * 0.94 ? vh / total : 0;
+          }
           const raw = clamp01((s - vh) / R) * LAST;
           const k0 = Math.floor(raw);
           const f = raw - k0;
