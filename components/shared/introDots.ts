@@ -74,12 +74,13 @@ export class IntroDots {
     if (nav && beats.nav) run('[data-intro="nav"]', beats.nav, 41, nav.source, nav.root);
   }
 
-  /** Whatever text of `main` is on screen dissolves into dots over `ms`. */
-  dissolve(main: HTMLElement, ms: number) {
+  /** Whatever text of `main` is on screen dissolves into dots over `ms`,
+   * flying to `to` (default: a loose scatter where it stood). */
+  dissolve(main: HTMLElement, ms: number, to: Side = { scatter: 150 }) {
     const els = visibleTextBlocks(main);
     if (!els.length) return;
     const t0 = performance.now();
-    const m = new DotMorph({ from: { text: els }, to: { scatter: 150 }, salt: 43 });
+    const m = new DotMorph({ from: { text: els }, to, salt: 43 });
     this.morphs.push(m);
     m.update(0);
     const go = () => {

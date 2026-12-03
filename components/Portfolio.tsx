@@ -15,6 +15,7 @@ import {
   type Mode,
 } from "./shared/context";
 import { IntroDots } from "./shared/introDots";
+import type { Side } from "./shared/dotText";
 import WorkMode from "./work/WorkMode";
 import ExploreMode from "./explore/ExploreMode";
 
@@ -32,7 +33,7 @@ export default function Portfolio() {
   const [introPlaying, setIntroPlaying] = useState(false);
   const [introStart, setIntroStart] = useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [sweep, setSweep] = useState({ run: 0 });
+  const [sweep, setSweep] = useState<{ run: number; dir: 1 | -1 }>({ run: 0, dir: 1 });
   const pending = useRef<Mode | null>(null);
   const introTimer = useRef<number[]>([]);
   const switchTimer = useRef<number[]>([]);
@@ -287,10 +288,12 @@ export default function Portfolio() {
     switchDots.current?.cancel();
     const main = root.current?.querySelector<HTMLElement>("main");
     if (main) {
+      // the outgoing text gathers into the tab that was clicked
       switchDots.current = new IntroDots();
-      switchDots.current.dissolve(main, SWEEP_COVER_MS);
+      switchDots.current.dissolve(main, SWEEP_COVER_MS, tabSide(next, 0.5));
     }
-    setSweep((s) => ({ run: s.run + 1 }));
+    // tabs read Work | About: About sits to the right, so its page comes in from the right
+    setSweep((s) => ({ run: s.run + 1, dir: next === "explore" ? 1 : -1 }));
   };
 
   /** Called at full cover: swap content and arm the top-of-page replay. */
@@ -299,9 +302,7 @@ export default function Portfolio() {
     const el = root.current;
     if (!next) return;
     switchTimer.current.forEach(clearTimeout);
-    // (full cover: the old page goes away under it)
-    switchDots.current?.cancel();
-    switchDots.current = null;
+    // (the outgoing dots stay heaped on the tab until the reveal takes over)
     if (el && !reducedMotion) {
       // new content mounts already scattered/hidden; beats start on reveal
       el.dataset.introKind = "switch";
@@ -350,7 +351,9 @@ export default function Portfolio() {
           title: { at: SWITCH_INTRO.title, dur: 700 },
           support: { at: SWITCH_INTRO.support, dur: SWITCH_INTRO.done - SWITCH_INTRO.support - 30 },
         },
-        () => ({ scatter: 170 }),
+        // the new opening pours out of the tab it was called from
+        () => tabSide(pending.current ?? mode, 0.6),
+        () => tabSide(pending.current ?? mode, 0.9),
       );
     }
     switchTimer.current.push(
@@ -370,6 +373,22 @@ export default function Portfolio() {
     },
     [],
   );
+
+  /** dots heaped on the header tab for `m` (`spread`: how loose the heap is) */
+  const tabSide = (m: Mode, spread: number): Side => ({
+    region: () => {
+      const b = root.current
+        ?.querySelector<HTMLElement>(`.mode-switch button[data-mode="${m}"]`)
+        ?.getBoundingClientRect();
+      if (!b) return { x: innerWidth / 2, y: 40, rx: 40, ry: 12 };
+      return {
+        x: b.left + b.width / 2,
+        y: b.top + b.height / 2,
+        rx: Math.max(14, (b.width / 2) * spread),
+        ry: Math.max(6, (b.height / 4) * spread),
+      };
+    },
+  });
 
   return (
     <PortfolioContext.Provider
@@ -409,6 +428,7 @@ export default function Portfolio() {
         </main>
         <ModeSweep
           run={sweep.run}
+          dir={sweep.dir}
           onMidpoint={applySwap}
           onReveal={runSwitchIntro}
           onDone={() => {

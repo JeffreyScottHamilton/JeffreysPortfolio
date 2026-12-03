@@ -217,3 +217,11 @@ Tests: the two gallery tests skip once the video is ready, and the life-video te
 - Work: hero needs ~140px (5%) before it leaves; board ⇄ contact is one step from the board at rest (2800 at 1440×900) to the contact at rest (3700, where the finale pin starts), so there is no free zone in between.
 - About: added arrival ⇄ first year (in the Journey snap) and last year ⇄ contact (Explore contact arrival trigger). Every stop now snaps: 0 → 900 → …years… → 3780 → 4680.
 - The gallery test now scrolls to the first year's rest instead of `scrollIntoViewIfNeeded` (a half-way position snaps on).
+
+## Mode switch: left/right swipe through the header tabs
+
+- The header tabs read Work | About, so switching swipes in that direction. Going to About, the cover comes in from the right and the new page clears right → left. Going to Work, it runs left → right. `ModeSweep` takes `dir` (+1 / -1).
+- Each dot has a short grow/clear window (`COVER_W`, `CLEAR_W`), so the cover reads as a moving front, not the whole grid at once. Both modes share the night tone, so a band of faint light dots rides the front of the wave to make the direction visible.
+- The outgoing page's text gathers into the tab you clicked: `IntroDots.dissolve(main, ms, to)` now takes a target, here `tabSide(next)`, a small region on that tab. The new title and support text then pour out of the same tab (`form` sources). Tabs carry `data-mode`.
+- While switching, the header (z 57) and the dot layer (z 56) ride above the sweep (z 55), so the dots are seen landing on and leaving the tab.
+- The switch is a little calmer: `SWEEP_MS` 1100 → 1350 and `SWEEP_COVER_MS` 450 → 560.

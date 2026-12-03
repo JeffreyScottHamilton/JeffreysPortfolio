@@ -398,6 +398,19 @@ html[data-boot~="intro"] .portfolio:not(.hydrated) main {
 .portfolio[data-switching] {
   background-color: var(--night);
 }
+/* during a switch the tabs and the flying text dots ride above the swipe:
+   the old page gathers into the clicked tab and the new one pours out of it */
+.portfolio[data-switching] .site-header,
+.portfolio[data-intro-kind="switch"] .site-header {
+  z-index: 57;
+}
+.portfolio[data-switching] .site-header::before {
+  opacity: 0;
+}
+body:has(.portfolio[data-switching]) .dot-layer,
+body:has(.portfolio[data-intro-kind="switch"]) .dot-layer {
+  z-index: 56;
+}
 
 @media (max-width: 720px) {
   :root {

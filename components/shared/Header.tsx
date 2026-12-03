@@ -20,6 +20,7 @@ export default function Header({
             aria-pressed={mode === m}
             disabled={disabled}
             data-intro="nav"
+            data-mode={m}
             onClick={() => onMode(m)}
           >
             {m === "work" ? "Work" : "About"}

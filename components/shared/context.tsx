@@ -68,9 +68,9 @@ export const SWITCH_INTRO = {
 } as const;
 
 /** Mode switch duration in ms: dots grow to cover, content swaps, dots clear. */
-export const SWEEP_MS = 1100;
+export const SWEEP_MS = 1350;
 /** Point at which the sweep fully covers the viewport and the swap happens. */
-export const SWEEP_COVER_MS = 450;
+export const SWEEP_COVER_MS = 560;
 
 /** Random glyph pool for particle material: code symbols (one UTF-16 unit each). */
 export const GLYPHS = "{}<>/;=()[]#$&*+|!?:~%01_\\";
