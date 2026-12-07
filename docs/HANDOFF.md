@@ -281,3 +281,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 ## VR channel out of the contact row
 
 - The contact row is ways to reach Jeffrey: email, GitHub, LinkedIn, YouTube. The VR channel icon was removed (two YouTube icons read as a duplicate). Its URL stays in `content/portfolio.ts` as `contact.vr` if it should come back. No phone number on purpose; ContactList shows one only if `contact.phone` is set.
+
+## Icons between the red line and the email
+
+- ContactList order is now: icon row (GitHub, LinkedIn, YouTube; 28px marks in 44px targets), an optional `lead` line, then the email. About passes "Let's work together" as `lead`, so it reads: Still curious? / red rule / icons / Let's work together / email. Work: Let's build something useful. / red rule / icons / email.
+- The hover label under each icon was dropped (it collided with the rule); names are in `title` and `aria-label`.

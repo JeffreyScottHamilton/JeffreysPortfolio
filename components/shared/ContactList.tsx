@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { contact } from "@/content/portfolio";
 
@@ -22,8 +22,8 @@ const links = [
 
 /** The address as the one clear action: clicking it copies it and a small
  *  "Email copied" note pops up (if the clipboard is blocked it opens the mail
- *  app instead). The phone when set, then a row of icon links (name shows on hover/focus). */
-export default function ContactList({ className = "" }: { className?: string }) {
+ *  app instead). The phone when set, after a row of icon links (a lead line can sit between them) (name shows on hover/focus). */
+export default function ContactList({ className = "", lead }: { className?: string; lead?: ReactNode }) {
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false); // portal only after hydration
   const timer = useRef(0);
@@ -47,6 +47,16 @@ export default function ContactList({ className = "" }: { className?: string }) 
   const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
   return (
     <ul className={`contact-list ${className}`} aria-label="Contact">
+      <li className="contact-icons">
+        {links.map((l) => (
+          <a key={l.href} href={l.href} {...ext} aria-label={l.label} title={l.tip} className="contact-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+              <path d={l.d} fill="currentColor" fillRule="evenodd" />
+            </svg>
+          </a>
+        ))}
+      </li>
+      {lead && <li className="contact-lead">{lead}</li>}
       <li className="contact-email">
         <a href={contact.email} onClick={copy} title="Click to copy">
           {email}
@@ -57,15 +67,6 @@ export default function ContactList({ className = "" }: { className?: string }) 
           <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>{contact.phone}</a>
         </li>
       )}
-      <li className="contact-icons">
-        {links.map((l) => (
-          <a key={l.href} href={l.href} {...ext} aria-label={l.label} data-tip={l.tip} className="contact-icon">
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-              <path d={l.d} fill="currentColor" fillRule="evenodd" />
-            </svg>
-          </a>
-        ))}
-      </li>
       {mounted &&
         createPortal(
           <p className={`copy-toast${copied ? " is-on" : ""}`} role="status" aria-live="polite">

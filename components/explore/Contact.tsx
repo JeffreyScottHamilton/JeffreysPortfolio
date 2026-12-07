@@ -253,10 +253,14 @@ export default function Contact() {
                 </span>
               </h2>
               <span className="rule-accent" aria-hidden="true" />
-              <p className="x-to-work">
-                <span>Let’s work together</span>
-              </p>
-              <ContactList className="x-contact-list" />
+              <ContactList
+                className="x-contact-list"
+                lead={
+                  <p className="x-to-work">
+                    <span>Let’s work together</span>
+                  </p>
+                }
+              />
             </div>
           </div>
         </div>

@@ -443,7 +443,9 @@ body:has(.portfolio[data-intro-kind="switch"]) .dot-layer {
   align-items: center;
 }
 .contact-list .contact-email,
-.contact-list .contact-phone {
+.contact-list .contact-phone,
+.contact-list .contact-lead,
+.contact-list .contact-icons {
   flex-basis: 100%;
 }
 .contact-list a {
@@ -470,10 +472,17 @@ body:has(.portfolio[data-intro-kind="switch"]) .dot-layer {
     text-decoration-color: var(--accent);
   }
 }
-/* the link row: icons, name on hover/focus */
+/* the link row: icons (name in title + aria-label) */
 .contact-list .contact-icons {
-  gap: 10px;
-  margin-left: -10px;
+  gap: 12px;
+  margin: 0 0 6px -8px;
+}
+.contact-list .contact-lead .x-to-work {
+  margin-top: clamp(14px, 2.4vh, 26px);
+}
+.contact-list .contact-icon svg {
+  width: 28px;
+  height: 28px;
 }
 .contact-list .contact-icon {
   position: relative;
@@ -484,32 +493,10 @@ body:has(.portfolio[data-intro-kind="switch"]) .dot-layer {
   text-decoration: none;
   transition: color 0.2s ease, transform 0.2s ease;
 }
-.contact-icon::after {
-  content: attr(data-tip);
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  font-size: 0.8rem;
-  font-style: italic;
-  white-space: nowrap;
-  color: var(--ink-2);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, -4px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.contact-icon:focus-visible::after {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
 @media (hover: hover) {
   .contact-list .contact-icon:hover {
     color: var(--ink);
     transform: translateY(-2px);
-  }
-  .contact-icon:hover::after {
-    opacity: 1;
-    transform: translate(-50%, 0);
   }
 }
 /* "Email copied": a small pill at the bottom of the screen */
