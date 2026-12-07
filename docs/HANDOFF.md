@@ -277,3 +277,7 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 
 - ContactList: GitHub, LinkedIn, YouTube and the VR channel are now 44px icon links (inline SVG marks, a headset for the VR channel). The name shows under the icon on hover or keyboard focus (`data-tip` + `.contact-icon::after`); each link keeps a full aria-label. Applies to both Work and About.
 - About contact: "Let's work together" lost its red underline, so the red rule under "Still curious?" is the only accent line there.
+
+## VR channel out of the contact row
+
+- The contact row is ways to reach Jeffrey: email, GitHub, LinkedIn, YouTube. The VR channel icon was removed (two YouTube icons read as a duplicate). Its URL stays in `content/portfolio.ts` as `contact.vr` if it should come back. No phone number on purpose; ContactList shows one only if `contact.phone` is set.
