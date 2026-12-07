@@ -272,3 +272,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - **Contact:** removed the "Good people. New ideas." lead (kept "Let's work together"). Clicking the email copies it and shows an "Email copied" toast (`.copy-toast`, portalled to body after mount); the separate Copy button is gone. Modifier-clicks still open mail; if clipboard access fails, it falls back to mailto.
 - **YouTube:** the channel list under the 2022 journey chapter was removed; both channels are now in the contact links (YouTube, VR channel). Phone renders only if `contact.phone` is set (left unset on purpose).
 - Tests: contact link counts updated (5 links, 2 YouTube).
+
+## Contact links as icons; one red line in About's contact
+
+- ContactList: GitHub, LinkedIn, YouTube and the VR channel are now 44px icon links (inline SVG marks, a headset for the VR channel). The name shows under the icon on hover or keyboard focus (`data-tip` + `.contact-icon::after`); each link keeps a full aria-label. Applies to both Work and About.
+- About contact: "Let's work together" lost its red underline, so the red rule under "Still curious?" is the only accent line there.

@@ -789,10 +789,6 @@
 .mode-explore .x-to-work span {
   color: var(--ink);
   font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
 }
 .mode-explore .x-to-work svg {
   transition: transform 0.2s var(--ease-out);

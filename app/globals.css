@@ -470,6 +470,48 @@ body:has(.portfolio[data-intro-kind="switch"]) .dot-layer {
     text-decoration-color: var(--accent);
   }
 }
+/* the link row: icons, name on hover/focus */
+.contact-list .contact-icons {
+  gap: 10px;
+  margin-left: -10px;
+}
+.contact-list .contact-icon {
+  position: relative;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.contact-icon::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  font-size: 0.8rem;
+  font-style: italic;
+  white-space: nowrap;
+  color: var(--ink-2);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.contact-icon:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (hover: hover) {
+  .contact-list .contact-icon:hover {
+    color: var(--ink);
+    transform: translateY(-2px);
+  }
+  .contact-icon:hover::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
 /* "Email copied": a small pill at the bottom of the screen */
 .copy-toast {
   position: fixed;
