@@ -317,7 +317,7 @@ for (const [width, height] of [
         await expect
           .poll(() => title.evaluate((e) => getComputedStyle(e).getPropertyValue("--dt").trim()))
           .toBe("");
-        await expect(page.locator("#contact .x-to-work")).toBeVisible();
+        await expect(page.locator("#contact .contact-email a")).toBeVisible();
       }
       expect(errs).toEqual([]);
       await ctx.close();

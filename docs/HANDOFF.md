@@ -286,3 +286,9 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 
 - ContactList order is now: icon row (GitHub, LinkedIn, YouTube; 28px marks in 44px targets), an optional `lead` line, then the email. About passes "Let's work together" as `lead`, so it reads: Still curious? / red rule / icons / Let's work together / email. Work: Let's build something useful. / red rule / icons / email.
 - The hover label under each icon was dropped (it collided with the rule); names are in `title` and `aria-label`.
+
+## About contact heading is now "Let's work together."
+
+- `components/explore/Contact.tsx`: the heading "Still curious?" became "Let's work / together." (screen readers get one line). The "Let's work together" lead line under the icons is gone, so the section reads heading, red rule, icons, email.
+- `ContactList` no longer takes a `lead` prop; its CSS (`.contact-lead`) was removed.
+- Test: the phone check now looks for the email link instead of `.x-to-work`.

@@ -11,7 +11,7 @@ import Arrival from "./Arrival";
 
 /** contact copy (forms from dots on arrival, dissolves into the reprise) */
 const CONTACT_TEXT =
-  ".x-c-title, .x-contact-copy > .rule-accent, .x-contact-lead, .x-to-work, .x-contact-list li";
+  ".x-c-title, .x-contact-copy > .rule-accent, .x-contact-list li";
 /** the opening's copy in the reprise (forms from the contact's dots) */
 const OPENING_TEXT =
   ".x-arrival-replica .x-arrival-title, .x-arrival-replica .x-arrival-support, .x-arrival-replica .x-start";
@@ -247,20 +247,16 @@ export default function Contact() {
           <div className="x-contact-main">
             <div className="x-contact-copy">
               <h2 id="contact-title" className="x-c-title">
-                <span className="sr-only">Still curious?</span>
+                <span className="sr-only">Let’s work together.</span>
                 <span aria-hidden="true">
-                  Still curious<span className="dot-accent">?</span>
+                  <span className="x-line">Let’s work</span>
+                  <span className="x-line">
+                    together<span className="dot-accent">.</span>
+                  </span>
                 </span>
               </h2>
               <span className="rule-accent" aria-hidden="true" />
-              <ContactList
-                className="x-contact-list"
-                lead={
-                  <p className="x-to-work">
-                    <span>Let’s work together</span>
-                  </p>
-                }
-              />
+              <ContactList className="x-contact-list" />
             </div>
           </div>
         </div>

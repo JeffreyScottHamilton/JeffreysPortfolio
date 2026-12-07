@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { contact } from "@/content/portfolio";
 
@@ -22,8 +22,8 @@ const links = [
 
 /** The address as the one clear action: clicking it copies it and a small
  *  "Email copied" note pops up (if the clipboard is blocked it opens the mail
- *  app instead). The phone when set, after a row of icon links (a lead line can sit between them) (name shows on hover/focus). */
-export default function ContactList({ className = "", lead }: { className?: string; lead?: ReactNode }) {
+ *  app instead). The phone when set, after a row of icon links (name shows on hover/focus). */
+export default function ContactList({ className = "" }: { className?: string }) {
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false); // portal only after hydration
   const timer = useRef(0);
@@ -56,7 +56,6 @@ export default function ContactList({ className = "", lead }: { className?: stri
           </a>
         ))}
       </li>
-      {lead && <li className="contact-lead">{lead}</li>}
       <li className="contact-email">
         <a href={contact.email} onClick={copy} title="Click to copy">
           {email}

@@ -444,7 +444,6 @@ body:has(.portfolio[data-intro-kind="switch"]) .dot-layer {
 }
 .contact-list .contact-email,
 .contact-list .contact-phone,
-.contact-list .contact-lead,
 .contact-list .contact-icons {
   flex-basis: 100%;
 }
@@ -476,9 +475,6 @@ body:has(.portfolio[data-intro-kind="switch"]) .dot-layer {
 .contact-list .contact-icons {
   gap: 12px;
   margin: 0 0 6px -8px;
-}
-.contact-list .contact-lead .x-to-work {
-  margin-top: clamp(14px, 2.4vh, 26px);
 }
 .contact-list .contact-icon svg {
   width: 28px;
