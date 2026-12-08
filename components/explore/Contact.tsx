@@ -17,7 +17,7 @@ const OPENING_TEXT =
   ".x-arrival-replica .x-arrival-title, .x-arrival-replica .x-arrival-support, .x-arrival-replica .x-start";
 /** the end of the journey above: its last chapter's copy becomes the contact copy */
 const LAST_CHAPTER =
-  ".x-chapter:last-of-type > .rule-accent, .x-chapter:last-of-type h3 > [aria-hidden], .x-chapter:last-of-type .x-chapter-text, .x-chapter:last-of-type .x-rule-sm, .x-chapter:last-of-type .x-chapter-aside, .photo-wave-label, .photo-wave-hint";
+  ".x-chapter:last-of-type > .rule-accent, .x-chapter:last-of-type h3 > [aria-hidden], .x-chapter:last-of-type .x-chapter-text, .x-chapter:last-of-type .x-rule-sm, .x-chapter:last-of-type .x-chapter-aside";
 /** scrub window of the contact → opening morph */
 const SWAP: [number, number] = [0.06, 0.86];
 /** phones: no scroll scrubs — the copy forms from dots on a short clock */
@@ -117,11 +117,13 @@ export default function Contact() {
     const sec = section.current!;
     const copy = [...st.querySelectorAll<HTMLElement>(CONTACT_TEXT)];
     // arrival: the journey's last chapter dissolves and its dots form the
-    // contact copy; the photo above turns into dots that build the head
+    // contact copy (unless the film already replaced it: then loose dots);
+    // the film's poster above turns into dots that build the head
     const journey = sec.previousElementSibling as HTMLElement | null;
-    const above = journey
-      ? [...journey.querySelectorAll<HTMLElement>(LAST_CHAPTER)].filter((e) => e.getClientRects().length)
-      : [];
+    const above =
+      journey && !journey.classList.contains("is-stage")
+        ? [...journey.querySelectorAll<HTMLElement>(LAST_CHAPTER)].filter((e) => e.getClientRects().length)
+        : [];
     const photo = journey?.querySelector<HTMLElement>(".photo-wave-view");
     const head = st.querySelector<HTMLElement>(".x-reprise .x-arrival-portrait");
     const form = new DotMorph({

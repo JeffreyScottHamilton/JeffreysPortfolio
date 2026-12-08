@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { certificates, projects } from "../content/portfolio";
-import { journeyPhotos, lifeVideo } from "../content/media";
+import { lifeVideo } from "../content/media";
 
-/** once the life video is in, it replaces the photo gallery */
+/** once the life video is in, it replaces the "coming soon" frame */
 const film = lifeVideo.status === "ready";
 
 /** Skip the intro unless a test wants it; optionally start in a mode. */
@@ -83,62 +83,42 @@ test("mode switch: dissolve swaps content, persists, and restarts at the top", a
   await expect(page.getByRole("button", { name: "About" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("Explore: the first year's photos cycle with the dot transition and wrap", async ({ page }) => {
-  test.skip(film, "the life video replaced the gallery");
-  test.setTimeout(150_000);
-  await page.clock.install();
+test("Explore: resting on \"now\", the words fade and the film takes the stage", async ({ page }) => {
   await boot(page, "explore");
   const errs = errors(page);
   await page.goto("/");
   await expect(page.locator("#top").getByText("A little of how I got here.")).toBeVisible();
-  const frame = page.locator("[data-gallery]");
-  await expect(frame).toHaveCount(1);
-  await frame.scrollIntoViewIfNeeded();
-  // the desktop timeline shows only the current year's photos (2018 first)
-  const year = journeyPhotos["ch-2018"].map((id) => `/media/${id}.jpg`);
-  const seen = new Set<string>();
-  for (let i = 0; i <= year.length + 1; i++) {
-    const src = await frame.locator("img").first().getAttribute("src");
-    if (src) seen.add(src.split("?")[0]);
-    await page.clock.runFor(7200);
-  }
-  expect([...seen].sort()).toEqual([...year].sort());
-  await expect(page.locator('[data-gallery] [aria-label*="ause"]:visible')).toHaveCount(0);
-  expect(errs).toEqual([]);
-});
-
-test("Explore: clicking the photo advances it; the hint shows until the first click", async ({ page }) => {
-  test.skip(film, "the life video replaced the gallery");
-  await boot(page, "explore");
-  const errs = errors(page);
-  await page.goto("/");
-  const frame = page.locator("[data-gallery]");
-  // rest on the first year (half-way scrolls snap on to the next stop)
+  const journey = page.locator("#journey");
+  await expect(journey).toHaveClass(/is-stage/);
+  const to = (where: "now" | "first") =>
+    page.evaluate((w) => {
+      const j = document.getElementById("journey")!;
+      const r = j.getBoundingClientRect();
+      scrollTo(0, (w === "now" ? r.bottom - innerHeight : r.top) + scrollY);
+    }, where);
+  // the first year: words showing, film tucked away (and not focusable)
   await page.waitForTimeout(800);
-  await page.evaluate(() => {
-    const j = document.getElementById("journey");
-    if (j) scrollTo(0, j.getBoundingClientRect().top + scrollY);
-  });
-  await page.waitForTimeout(2500);
-  const hint = frame.locator(".photo-wave-hint");
-  await expect(hint).toHaveClass(/is-on/, { timeout: 5000 });
-  const img = frame.locator("img").first();
-  const before = await img.getAttribute("src");
-  await frame.locator(".photo-wave-view").click();
-  await expect(img).not.toHaveAttribute("src", before ?? "", { timeout: 5000 });
-  await expect(hint).toHaveCount(0, { timeout: 5000 });
-  expect(await page.evaluate(() => localStorage.getItem("photo-wave-hint-seen"))).toBe("1");
-  // keyboard: the visually hidden Next photo button advances too
-  await page.waitForTimeout(2200);
-  const now = await img.getAttribute("src");
-  await frame.getByRole("button", { name: "Next photo" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(img).not.toHaveAttribute("src", now ?? "", { timeout: 5000 });
+  await to("first");
+  await page.waitForTimeout(1500);
+  await expect(journey).not.toHaveClass(/is-film/);
+  await expect(page.locator(".x-j-film")).toHaveAttribute("inert", "");
+  // "now": after a beat the film takes over
+  await to("now");
+  await expect(journey).toHaveClass(/is-film/, { timeout: 5000 });
+  await expect(page.locator(".x-j-film")).not.toHaveAttribute("inert", "");
+  await expect
+    .poll(() => page.locator(".x-j-chapters").evaluate((e) => +getComputedStyle(e).opacity))
+    .toBe(0);
+  await expect(page.locator(".x-j-film")).toBeVisible();
+  // back up: the words return
+  await to("first");
+  await expect(journey).not.toHaveClass(/is-film/, { timeout: 5000 });
+  await expect(page.locator("img[src*='/media/IMG_']")).toHaveCount(0);
   expect(errs).toEqual([]);
 });
 
 test("Explore: the life video loads nothing until play, then streams and plays", async ({ page }) => {
-  test.skip(!film, "the life video isn't in yet (the gallery shows)");
+  test.skip(!film, "the life video isn't in yet (a placeholder shows)");
   await boot(page, "explore");
   const errs = errors(page);
   const media: string[] = [];
@@ -148,8 +128,12 @@ test("Explore: the life video loads nothing until play, then streams and plays",
   await page.goto("/");
   const box = page.locator("[data-life-video]");
   await expect(box).toHaveCount(1);
-  await expect(page.locator("[data-gallery]")).toHaveCount(0);
-  await box.scrollIntoViewIfNeeded();
+  // the film takes the stage once "now" has rested (desktop)
+  await page.evaluate(() => {
+    const r = document.getElementById("journey")!.getBoundingClientRect();
+    scrollTo(0, r.bottom - innerHeight + scrollY);
+  });
+  await expect(page.locator("#journey")).toHaveClass(/is-film/, { timeout: 5000 });
   await page.waitForTimeout(1200);
   expect(media, "no stream or player code before play").toEqual([]);
   await box.getByRole("button", { name: /^Play/ }).click();

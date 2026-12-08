@@ -301,3 +301,13 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - At "now" a "▶ The film · 2025–2026 / Coming soon" badge shows under the frame (`.x-j-film`). Once `lifeVideo.status` is "ready", the video replaces the photos at "now" only.
 - Phones / reduced motion (stacked layout) unchanged: still cycle all photos.
 - Test: the gallery test now checks the 2018 set cycles and wraps.
+
+## About: words on top, film at "now" (photos removed)
+
+- Removed the top-left timeline, all old photos (`gallery`, `journeyPhotos`, PhotoWave.tsx and the jpgs in public/media) and the frame dots.
+- Desktop/tablet stage: chapter heading + text up top, a smaller dot year (`.x-j-year`, 46vw × 34dvh) under it.
+- Resting on "now" for `FILM_MS` (1.1s) adds `.is-film` to `#journey`: words and year blur/scale away, `.x-j-film` rises to fill the stage. Scrolling back reverses it. `.x-j-film` is `inert` until then.
+- While `lifeVideo.status` isn't "ready" the film frame shows a "The film · 2025–2026 / Coming soon" placeholder. To go live: run scripts/prepare-life-video.sh on the file, set status "ready".
+- Stacked/phone: the film sits after the last chapter.
+- Contact: on stage the arrival forms from loose dots (the last chapter text is already gone); the head still builds from the film's poster when there is one.
+- Test: "resting on now, the words fade and the film takes the stage".

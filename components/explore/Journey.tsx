@@ -10,11 +10,9 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { GLYPHS, usePortfolio } from "@/components/shared/context";
 import { journey } from "@/content/portfolio";
-import { gallery, journeyPhotos, lifeVideo } from "@/content/media";
+import { lifeVideo } from "@/content/media";
 import LifeVideo from "./LifeVideo";
-import PhotoWave from "./PhotoWave";
 import { AccentLines } from "./parts";
-import { DotMorph } from "@/components/shared/dotText";
 import { ChapterDots, chapterAlpha } from "./chapterDots";
 import { buildHandoffSource, type HandoffSource } from "./handoff";
 import { YearField, type YearSpec } from "./yearField";
@@ -67,20 +65,8 @@ function sentences(text: string) {
   return text.match(/[^.!?]+[.!?]+/g)?.map((s) => s.trim()) ?? [text];
 }
 
-const photos = gallery.filter((g) => g.status === "ready" && g.src);
-
-/** the desktop timeline's photos, grouped by year, and each year's slice */
-const byId = new Map(photos.map((p) => [p.id, p]));
-const yearSets = CHAPTERS.map((c) =>
-  journeyPhotos[c.id].map((id) => byId.get(id)).filter((p): p is (typeof photos)[number] => !!p),
-);
-const stagePhotos = yearSets.flat();
-const RANGES = yearSets.map((set, k) => {
-  const a = yearSets.slice(0, k).reduce((n, x) => n + x.length, 0);
-  return [a, a + set.length] as const;
-});
-/** short labels for the timeline in the top-left */
-const MARKS = ["2018", "2022", "2023", "now"];
+/** how long "now" rests before the words step aside for the film */
+const FILM_MS = 1100;
 
 /* ------------------------------------------------------------ scrub maths */
 
@@ -173,8 +159,6 @@ export default function Journey() {
   const overlay = useRef<HTMLCanvasElement>(null);
   const chapterBox = useRef<HTMLDivElement>(null);
   const dots = useRef<ChapterDots | null>(null);
-  const frameBox = useRef<HTMLDivElement>(null);
-  const frameDots = useRef<DotMorph | null>(null);
   const intro = useRef(introPlaying);
   useEffect(() => {
     intro.current = introPlaying;
@@ -183,6 +167,17 @@ export default function Journey() {
   const trigger = useRef<ScrollTrigger | null>(null);
   const target = useRef(0);
   const [chap, setChap] = useState(0);
+  const [film, setFilm] = useState(false);
+
+  // resting on "now", the words fade and the film takes the stage
+  useEffect(() => {
+    if (!stage || chap !== LAST) {
+      setFilm(false);
+      return;
+    }
+    const id = window.setTimeout(() => setFilm(true), FILM_MS);
+    return () => clearTimeout(id);
+  }, [stage, chap]);
 
   // stacked layout on small/short screens and for reduced motion
   useLayoutEffect(() => {
@@ -194,12 +189,6 @@ export default function Journey() {
   }, [reducedMotion]);
 
   const applyText = useCallback((b: number, t: number) => {
-    // the timeline in the top-left: fills as the years go by
-    const el = sec.current;
-    if (el) {
-      el.style.setProperty("--jp", (t / LAST).toFixed(4));
-      el.style.setProperty("--jb", smooth(clamp01((b - 0.6) / 0.4)).toFixed(3));
-    }
     chapters.current.forEach((el, k) => {
       if (!el) return;
       const a = chapterAlpha(k, b, t, LAST);
@@ -207,8 +196,6 @@ export default function Journey() {
       el.dataset.on = a > 0.6 ? "1" : "0";
     });
     dots.current?.update(b, t);
-    // the photo frame gathers out of loose dots as the first year forms
-    frameDots.current?.update(b);
   }, []);
 
   /** scroll position at which chapter k rests */
@@ -259,27 +246,7 @@ export default function Journey() {
         .then(() => cd?.update(...lastBT))
         .catch(() => {});
     };
-    // the photo / video frame forms from dots with the first chapter
-    const fr = frameBox.current;
-    const fm = fr
-      ? new DotMorph({
-          from: { scatter: 240 },
-          to: { picture: fr, pick: "img", hide: true },
-          anchor: fr,
-          salt: 31,
-          maxDots: 7000,
-        })
-      : null;
-    frameDots.current = fm;
-    const measureFrame = () => {
-      if (!fm || !fr) return;
-      const img = fr.querySelector("img");
-      const go = () => fm.measure().then(() => fm.update(lastBT[0]));
-      if (img && !img.complete) img.decode().then(go, go);
-      else go();
-    };
     measure();
-    measureFrame();
     let measureTimer = 0;
     const boxRo =
       cd && box
@@ -287,7 +254,6 @@ export default function Journey() {
             clearTimeout(measureTimer);
             measureTimer = window.setTimeout(() => {
               measure();
-              measureFrame();
             }, 200);
           })
         : null;
@@ -396,8 +362,6 @@ export default function Journey() {
       boxRo?.disconnect();
       cd?.destroy();
       dots.current = null;
-      fm?.destroy();
-      frameDots.current = null;
       st.kill();
       trigger.current = null;
       field?.destroy();
@@ -418,7 +382,7 @@ export default function Journey() {
       id="journey"
       ref={sec}
       data-map="middle"
-      className={`x-journey ${stage ? "is-stage" : "is-stack"}`}
+      className={`x-journey ${stage ? "is-stage" : "is-stack"}${film ? " is-film" : ""}`}
       aria-labelledby="journey-title"
     >
       <h2 id="journey-title" className="sr-only">
@@ -426,31 +390,6 @@ export default function Journey() {
       </h2>
       {stage ? <canvas ref={overlay} className="x-handoff" aria-hidden="true" /> : null}
       <div className="x-j-stage">
-        {stage ? (
-          <nav className="x-j-line" aria-label="Years">
-            <ol>
-              {MARKS.map((m, k) => (
-                <li key={m}>
-                  <button
-                    type="button"
-                    className="x-j-mark"
-                    data-on={chap === k ? "1" : "0"}
-                    aria-current={chap === k ? "step" : undefined}
-                    onClick={() => {
-                      const y = chapterY(k);
-                      if (y !== null) window.scrollTo({ top: y, behavior: reducedMotion ? "instant" : "smooth" } as ScrollToOptions);
-                    }}
-                  >
-                    {m}
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <span className="x-j-track" aria-hidden="true">
-              <span className="x-j-fill" />
-            </span>
-          </nav>
-        ) : null}
         {stage ? (
           <div className="x-j-year" aria-hidden="true">
             <canvas ref={canvas} className="x-j-canvas" />
@@ -490,24 +429,23 @@ export default function Journey() {
           })}
         </div>
 
-        <div className="x-j-frame" ref={frameBox}>
-          {/* the life video takes the photos' place once it's ready */}
-          {lifeVideo.status === "ready" && (!stage || chap === LAST) ? (
+        {/* "now" becomes the film: the words step aside and only it remains */}
+        <div className="x-j-film" inert={stage && !film}>
+          {lifeVideo.status === "ready" ? (
             <LifeVideo video={lifeVideo} />
-          ) : stage ? (
-            <PhotoWave photos={stagePhotos} range={RANGES[chap]} />
           ) : (
-            <PhotoWave photos={photos} />
-          )}
-          {stage && lifeVideo.status !== "ready" ? (
-            <p className="x-j-film" data-on={chap === LAST ? "1" : "0"} aria-hidden={chap !== LAST}>
-              <span className="x-j-film-play" aria-hidden="true">▶</span>
-              <span>
+            <figure className="x-j-film-soon">
+              <div className="x-j-film-view">
+                <span className="x-j-film-play" aria-hidden="true">
+                  ▶
+                </span>
+              </div>
+              <figcaption>
                 <b>The film · 2025–2026</b>
                 <small>Coming soon</small>
-              </span>
-            </p>
-          ) : null}
+              </figcaption>
+            </figure>
+          )}
         </div>
       </div>
     </section>

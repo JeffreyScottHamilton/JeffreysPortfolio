@@ -24,36 +24,6 @@ export const portraitGeometry = {
   height: 1489,
   crop: { x: 100, y: 245, width: 900, height: 900 },
 } as const;
-export const gallery: Media[] = [
-  ["IMG_2499", "Friends around a table"],
-  ["IMG_2200", "Friends dressed up together outdoors"],
-  ["IMG_2768", "Friends at the bowling alley"],
-  ["IMG_6586", "Hanging out with friends"],
-  ["IMG_7184", "An evening outside with friends"],
-  ["IMG_7371", "Friends sharing a meal"],
-  ["IMG_8200", "A day out with friends in the car"],
-  ["IMG_8282", "A gathering with friends"],
-  ["IMG_9223", "A group photo at the arcade"],
-  ["01", "Karate team together with medals"],
-  ["09", "Friends together in a hot tub"],
-  ["classroom", "A classroom selfie with the whole class"],
-  ["nerf-war", "A Nerf battle in the woods"],
-  ["IMG_9432", "A late-night drive with friends"],
-  ["watermelon", "Rubber bands on a watermelon until it pops"],
-  ["colonial", "Dressed up in colonial costumes"],
-  ["IMG_2254", "Late at night with friends"],
-  ["hot-tub-night", "Friends in a hot tub at night"],
-  ["IMG_9737", "A selfie in the computer lab"],
-].map(([id, alt]) => ({
-  id,
-  src: `/media/${id}.jpg`,
-  alt,
-  source: /^\d+$/.test(id)
-    ? `Original portfolio / assets/friends/${id}.jpg`
-    : "User upload",
-  focal: "50% 50%",
-  status: "ready",
-}));
 export const videos: Media[] = [
   {
     id: "chest",
@@ -78,8 +48,9 @@ export const videos: Media[] = [
 ];
 
 /**
- * About's life video. While `status` isn't "ready" the photo gallery shows
- * instead, so the site never points at a file that doesn't exist yet.
+ * About's life video: resting on "now", the words fade and it fills the
+ * stage. While `status` isn't "ready" a "coming soon" frame shows instead,
+ * so the site never points at a file that doesn't exist yet.
  * Self-hosted: run scripts/prepare-life-video.sh on the source file — it
  * writes the stream, poster and (optional) fallback to public/media/life/.
  * Or host it on YouTube and set `youtubeId` (nothing loads from YouTube
@@ -111,15 +82,3 @@ export const lifeVideo: LifeVideo = {
   aspect: 16 / 9,
 };
 
-/**
- * Photos shown with each About year, by gallery id. STAND-INS until the
- * real childhood photos for each year arrive: swap the ids (add the files to
- * public/media and to `gallery` above). Photos not listed are not shown on
- * the desktop timeline.
- */
-export const journeyPhotos: Record<"ch-2018" | "ch-2022" | "ch-2024" | "ch-now", string[]> = {
-  "ch-2018": ["01", "colonial", "nerf-war"],
-  "ch-2022": ["classroom", "watermelon", "IMG_9737"],
-  "ch-2024": ["IMG_2768", "IMG_9223", "09"],
-  "ch-now": ["IMG_2499", "IMG_8282", "IMG_7371", "hot-tub-night"],
-};
