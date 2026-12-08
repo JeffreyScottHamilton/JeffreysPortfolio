@@ -322,3 +322,10 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - Photos removed again. Years carry real links (framed pills, `links` in `CHAPTERS`, Journey.tsx): 2022 → YouTube (Jeffrey_Creates); 2023–24 → Modrinth mods + GitHub (`contact.modrinth` added in content/portfolio.ts). The pills are marked `data-dot-frame` so the dot sampler (components/shared/dotText.ts) carries their frames at any size.
 - yearField.ts: between years every particle comes apart into the loose cloud and re-forms as the next year; the box moves while it's dissolved.
 - The film only takes over once "now" is fully formed (`atNow`), then after `FILM_MS` = 2400 ms.
+
+## Year dots travel the whole stage; VR link in About
+
+- The dot year canvas now covers the full stage. `YearField` takes a `boxes(W,H)` option: one box per year (from the layout's year spot) where that year's dots form. Between years the dots blow into a wide cloud and travel across the page to the next spot, instead of moving inside a small translated box.
+- About 2022 links: YouTube · Jeffrey_Creates and VR videos · JeffreyVR6399.
+- About 2023–24: only Minecraft mods (GitHub removed there; it stays in the contact list, where people look for code).
+- Contact list: GitHub, LinkedIn, email (YouTube icon removed; the channels live in About).

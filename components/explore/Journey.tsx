@@ -39,7 +39,10 @@ const CHAPTERS = [
     year: { text: "2022" },
     lines: ["Making things."],
     asideFrom: 0,
-    links: [{ href: contact.youtube, label: "YouTube · Jeffrey_Creates", icon: "youtube" }],
+    links: [
+      { href: contact.youtube, label: "YouTube · Jeffrey_Creates", icon: "youtube" },
+      { href: contact.vr, label: "VR videos · JeffreyVR6399", icon: "youtube" },
+    ],
   },
   {
     id: "ch-2024",
@@ -48,7 +51,6 @@ const CHAPTERS = [
     asideFrom: 0,
     links: [
       { href: contact.modrinth, label: "Minecraft mods" },
-      { href: contact.github, label: "GitHub", icon: "github" },
     ],
   },
   {
@@ -233,7 +235,6 @@ export default function Journey() {
   const [film, setFilm] = useState(false);
   /** "now" fully formed (not just the nearest chapter) */
   const [atNow, setAtNow] = useState(false);
-  const yearBox = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
   const layout = useRef(LAYOUTS.wide);
   useLayoutEffect(() => {
@@ -267,15 +268,6 @@ export default function Journey() {
   }, [reducedMotion]);
 
   const applyText = useCallback((b: number, t: number) => {
-    // the dot year glides between its spots with the scroll
-    const L = layout.current;
-    const k = Math.max(0, Math.min(LAST - 1, Math.floor(t)));
-    const f = smooth(clamp01(t - k));
-    const [x0, y0] = L[k].year;
-    const [x1, y1] = L[Math.min(LAST, k + 1)].year;
-    const yb = yearBox.current;
-    if (yb) yb.style.transform = `translate(${(x0 + (x1 - x0) * f).toFixed(3)}vw, ${(y0 + (y1 - y0) * f).toFixed(3)}dvh)`;
-    const el = sec.current;
     setAtNow(b > 0.98 && t > LAST - 0.02);
     chapters.current.forEach((el, k) => {
       if (!el) return;
@@ -314,6 +306,13 @@ export default function Journey() {
           count: 4200,
           glyphs: GLYPHS,
           onFrame: applyText,
+          // each year in its own spot on the full-stage canvas: the dots travel between them
+          boxes: (W, H) =>
+            layout.current.map(({ year: [x, y] }) => {
+              const narrowNow = layout.current === LAYOUTS.narrow;
+              const w = narrowNow ? W * 0.7 : Math.min(W * 0.4, 680);
+              return { x: (x / 100) * W, y: (y / 100) * H, w, h: H * (narrowNow ? 0.2 : 0.26) };
+            }),
         });
     } catch {
       field = null;
@@ -481,7 +480,7 @@ export default function Journey() {
       {stage ? <canvas ref={overlay} className="x-handoff" aria-hidden="true" /> : null}
       <div className="x-j-stage">
         {stage ? (
-          <div className="x-j-year" ref={yearBox} aria-hidden="true">
+          <div className="x-j-year" aria-hidden="true">
             <canvas ref={canvas} className="x-j-canvas" />
           </div>
         ) : null}

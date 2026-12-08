@@ -56,7 +56,7 @@ test("Work: hero copy, eleven projects in order, nine certificates, contact link
   await expect(page.locator('#contact .contact-list a[href^="https://github.com/"]')).toHaveCount(1);
   await expect(page.locator('#contact .contact-list a[href^="mailto:"]')).toHaveCount(1);
   await expect(page.locator('#contact .contact-list a[href*="linkedin.com"]')).toHaveCount(1);
-  await expect(page.locator('#contact .contact-list a[href*="youtube.com"]')).toHaveCount(1);
+  await expect(page.locator('#contact .contact-list a[href*="youtube.com"]')).toHaveCount(0);
   await expect(page.locator('main a[href="#"]')).toHaveCount(0);
   expect(errs).toEqual([]);
 });
@@ -105,7 +105,9 @@ test("Explore: resting on \"now\", the words fade and the film takes the stage",
   // no photos and no stage headings (sr-only ones stay); years carry real links
   await expect(page.locator("#journey img")).toHaveCount(0);
   await expect(page.locator("#journey .x-chapter-title")).toHaveCount(0);
-  await expect(page.locator('#ch-2022 a[href*="youtube.com"]')).toHaveCount(1);
+  await expect(page.locator('#ch-2022 a[href*="youtube.com"]')).toHaveCount(2);
+  await expect(page.locator('#ch-2022 a[href*="@JeffreyVR6399"]')).toHaveCount(1);
+  await expect(page.locator('#journey a[href*="github.com"]')).toHaveCount(0);
   await expect(page.locator('#ch-2024 a[href*="modrinth.com"]')).toHaveCount(1);
   // "now": after a beat the film takes over
   await to("now");
@@ -285,8 +287,8 @@ for (const [width, height] of [
         await page.locator("#contact").scrollIntoViewIfNeeded();
         const c = (await page.locator("#contact").boundingBox())!;
         const links = page.locator("#contact .contact-list a");
-        await expect(links).toHaveCount(4);
-        for (let i = 0; i < 4; i++) {
+        await expect(links).toHaveCount(3);
+        for (let i = 0; i < 3; i++) {
           const l = links.nth(i);
           await expect(l).toBeVisible();
           const b = (await l.boundingBox())!;

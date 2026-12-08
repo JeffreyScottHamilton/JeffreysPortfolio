@@ -86,9 +86,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: var(--yw, min(40vw, 680px));
-  height: var(--yh, 26dvh);
-  will-change: transform;
+  width: 100%;
+  height: 100%;
 }
 .mode-explore .x-j-canvas {
   position: absolute;
@@ -637,10 +636,6 @@
   .mode-explore .x-arrival-portrait {
     width: 70%;
     height: 78%;
-  }
-  .mode-explore .is-stage .x-j-year {
-    --yw: 70vw;
-    --yh: 20dvh;
   }
   .mode-explore .is-stage .x-chapter {
     --tw: 62vw;

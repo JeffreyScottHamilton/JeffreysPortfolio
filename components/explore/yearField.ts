@@ -41,6 +41,9 @@ type Options = {
   glyphs?: string;
   orbit?: boolean;
   onFrame?: (b: number, t: number) => void;
+  /** per year: where on the (full-stage) canvas it sits, px. Without it every
+   *  year fills the whole canvas. With it the dots travel between the spots. */
+  boxes?: (W: number, H: number) => { x: number; y: number; w: number; h: number }[];
 };
 
 const RED = "#e2402b";
@@ -71,7 +74,7 @@ const inOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2,
 export class YearField {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  private o: Required<Omit<Options, "onFrame">> & Pick<Options, "onFrame">;
+  private o: Required<Omit<Options, "onFrame" | "boxes">> & Pick<Options, "onFrame" | "boxes">;
   private W = 0;
   private H = 0;
   private dpr = 1;
@@ -263,8 +266,12 @@ export class YearField {
     this.ty = [];
     this.tr = [];
     this.tacc = [];
-    for (const spec of this.o.years) {
-      const { pts, box, step } = this.sample(spec, W, H);
+    const spots = this.o.boxes?.(W, H);
+    for (const [k, spec] of this.o.years.entries()) {
+      const spot = spots?.[k] ?? { x: 0, y: 0, w: W, h: H };
+      const Wk = Math.max(8, Math.round(spot.w));
+      const Hk = Math.max(8, Math.round(spot.h));
+      const { pts, box, step } = this.sample(spec, Wk, Hk);
       const M = Math.min(pts.length, N);
       const tx = new Float32Array(N);
       const ty = new Float32Array(N);
@@ -302,8 +309,8 @@ export class YearField {
       const rest = byPri.slice(M).sort((a, b) => ku[a] - ku[b]);
       const cx = box.x + box.w / 2;
       const cy = box.y + box.h / 2;
-      const rx = Math.min(W * 0.49, box.w * 0.62 + step * 6);
-      const ry = Math.min(H * 0.47, Math.max(box.h * 0.95, rx * 0.5) + step * 6);
+      const rx = Math.min(Wk * 0.49, box.w * 0.62 + step * 6);
+      const ry = Math.min(Hk * 0.47, Math.max(box.h * 0.95, rx * 0.5) + step * 6);
       const strands = 4;
       const per = Math.ceil(rest.length / strands) || 1;
       const tilt = -0.2;
@@ -327,12 +334,18 @@ export class YearField {
           tr[i] = step * 0.22;
         } else {
           // no orbit: surplus rests on the loose position, hidden
-          tx[i] = this.lx[i] * W;
-          ty[i] = this.ly[i] * H;
+          tx[i] = this.lx[i] * Wk;
+          ty[i] = this.ly[i] * Hk;
           tr[i] = 0;
         }
         ta[i] = 2; // 2 = orbit
       });
+      // into this year's spot on the stage
+      if (spot.x || spot.y)
+        for (let i = 0; i < N; i++) {
+          tx[i] += spot.x;
+          ty[i] += spot.y;
+        }
       this.tx.push(tx);
       this.ty.push(ty);
       this.tr.push(tr);
@@ -509,12 +522,13 @@ export class YearField {
       let y = ay[i] + (by[i] - ay[i]) * e2;
       let r = ar[i] + (br[i] - ar[i]) * e2;
       const acc = e2 < 0.5 ? aa[i] : ba[i];
-      // fully come apart into a loose cloud between years, then re-form
+      // between years the year blows apart into a wide cloud that travels
+      // across the stage to the next spot and condenses there
       if (e2 > 0 && e2 < 1 && k0 !== k1) {
-        const w = Math.pow(Math.sin(Math.PI * e2), 0.6);
-        x += (this.lx[i] * W - x) * w * 0.92;
-        y += (this.ly[i] * H - y) * w * 0.92;
-        r *= 1 - 0.35 * w;
+        const w = Math.pow(Math.sin(Math.PI * e2), 0.7);
+        x += (this.lx[i] - 0.5) * W * 0.42 * w;
+        y += (this.ly[i] - 0.5) * H * 0.42 * w;
+        r *= 1 - 0.3 * w;
       }
       if (e2 > 0 && e2 < 1) {
         const dx = bx[i] - ax[i];
