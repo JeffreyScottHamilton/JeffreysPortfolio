@@ -263,7 +263,7 @@ export default function Journey() {
       if (!el) return;
       const a = chapterAlpha(k, b, tc, LAST);
       el.style.setProperty("--a", a.toFixed(4));
-      el.dataset.on = a > 0.6 ? "1" : "0";
+      el.dataset.on = a > 0.3 ? "1" : "0";
     });
     dots.current?.update(b, tc);
   }, []);

@@ -50,13 +50,18 @@ const B_FLY = 0.52;
 const B_IN = 0.86;
 const B_DOT_OUT = 0.9;
 const DRIFT = 3.5;
+/** opacity of an earlier chapter's words once a later one is showing */
+export const PAST = 0.38;
 
 /** Opacity of chapter k's DOM text for build b and chapter position t. */
 export function chapterAlpha(k: number, b: number, t: number, last: number) {
   const k0 = Math.max(0, Math.min(last, Math.floor(t)));
   const f = k0 >= last ? 0 : t - k0;
   let a = 0;
-  if (k === k0) a = 1 - smooth(norm(f, 0, OUT_END));
+  // a mini timeline: earlier chapters stay under their years, lighter; the
+  // next chapter's dots leave from the current text, which dims as they go
+  if (k < k0) a = PAST;
+  else if (k === k0) a = 1 - (1 - PAST) * smooth(norm(f, 0, OUT_END));
   else if (k === k0 + 1) a = smooth(norm(f, IN_START, 1));
   if (k === 0) a = Math.min(a, smooth(norm(b, B_IN, 1)));
   return a;
