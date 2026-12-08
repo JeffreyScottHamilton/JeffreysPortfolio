@@ -10,7 +10,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { GLYPHS, usePortfolio } from "@/components/shared/context";
 import { journey } from "@/content/portfolio";
-import { gallery, lifeVideo } from "@/content/media";
+import { gallery, journeyPhotos, lifeVideo } from "@/content/media";
 import LifeVideo from "./LifeVideo";
 import PhotoWave from "./PhotoWave";
 import { AccentLines } from "./parts";
@@ -68,6 +68,19 @@ function sentences(text: string) {
 }
 
 const photos = gallery.filter((g) => g.status === "ready" && g.src);
+
+/** the desktop timeline's photos, grouped by year, and each year's slice */
+const byId = new Map(photos.map((p) => [p.id, p]));
+const yearSets = CHAPTERS.map((c) =>
+  journeyPhotos[c.id].map((id) => byId.get(id)).filter((p): p is (typeof photos)[number] => !!p),
+);
+const stagePhotos = yearSets.flat();
+const RANGES = yearSets.map((set, k) => {
+  const a = yearSets.slice(0, k).reduce((n, x) => n + x.length, 0);
+  return [a, a + set.length] as const;
+});
+/** short labels for the timeline in the top-left */
+const MARKS = ["2018", "2022", "2023", "now"];
 
 /* ------------------------------------------------------------ scrub maths */
 
@@ -169,6 +182,7 @@ export default function Journey() {
   const chapters = useRef<(HTMLElement | null)[]>([]);
   const trigger = useRef<ScrollTrigger | null>(null);
   const target = useRef(0);
+  const [chap, setChap] = useState(0);
 
   // stacked layout on small/short screens and for reduced motion
   useLayoutEffect(() => {
@@ -180,6 +194,12 @@ export default function Journey() {
   }, [reducedMotion]);
 
   const applyText = useCallback((b: number, t: number) => {
+    // the timeline in the top-left: fills as the years go by
+    const el = sec.current;
+    if (el) {
+      el.style.setProperty("--jp", (t / LAST).toFixed(4));
+      el.style.setProperty("--jb", smooth(clamp01((b - 0.6) / 0.4)).toFixed(3));
+    }
     chapters.current.forEach((el, k) => {
       if (!el) return;
       const a = chapterAlpha(k, b, t, LAST);
@@ -280,6 +300,7 @@ export default function Journey() {
       const b = clamp01((s - vh * 0.12) / (vh * 0.82));
       const t = chapterAt((s - vh) / R);
       target.current = t;
+      setChap(Math.round(t));
       lastBT = [b, t];
       // a jump (loop back to the top, anchor link) snaps instead of replaying
       const jump = lastS !== null && Math.abs(s - lastS) > vh * 1.2;
@@ -406,6 +427,31 @@ export default function Journey() {
       {stage ? <canvas ref={overlay} className="x-handoff" aria-hidden="true" /> : null}
       <div className="x-j-stage">
         {stage ? (
+          <nav className="x-j-line" aria-label="Years">
+            <ol>
+              {MARKS.map((m, k) => (
+                <li key={m}>
+                  <button
+                    type="button"
+                    className="x-j-mark"
+                    data-on={chap === k ? "1" : "0"}
+                    aria-current={chap === k ? "step" : undefined}
+                    onClick={() => {
+                      const y = chapterY(k);
+                      if (y !== null) window.scrollTo({ top: y, behavior: reducedMotion ? "instant" : "smooth" } as ScrollToOptions);
+                    }}
+                  >
+                    {m}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <span className="x-j-track" aria-hidden="true">
+              <span className="x-j-fill" />
+            </span>
+          </nav>
+        ) : null}
+        {stage ? (
           <div className="x-j-year" aria-hidden="true">
             <canvas ref={canvas} className="x-j-canvas" />
           </div>
@@ -446,11 +492,22 @@ export default function Journey() {
 
         <div className="x-j-frame" ref={frameBox}>
           {/* the life video takes the photos' place once it's ready */}
-          {lifeVideo.status === "ready" ? (
+          {lifeVideo.status === "ready" && (!stage || chap === LAST) ? (
             <LifeVideo video={lifeVideo} />
+          ) : stage ? (
+            <PhotoWave photos={stagePhotos} range={RANGES[chap]} />
           ) : (
             <PhotoWave photos={photos} />
           )}
+          {stage && lifeVideo.status !== "ready" ? (
+            <p className="x-j-film" data-on={chap === LAST ? "1" : "0"} aria-hidden={chap !== LAST}>
+              <span className="x-j-film-play" aria-hidden="true">▶</span>
+              <span>
+                <b>The film · 2025–2026</b>
+                <small>Coming soon</small>
+              </span>
+            </p>
+          ) : null}
         </div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { certificates, projects } from "../content/portfolio";
-import { gallery, lifeVideo } from "../content/media";
+import { journeyPhotos, lifeVideo } from "../content/media";
 
 /** once the life video is in, it replaces the photo gallery */
 const film = lifeVideo.status === "ready";
@@ -83,9 +83,9 @@ test("mode switch: dissolve swaps content, persists, and restarts at the top", a
   await expect(page.getByRole("button", { name: "About" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("Explore: one gallery that cycles every photo with the dot transition and wraps", async ({ page }) => {
+test("Explore: the first year's photos cycle with the dot transition and wrap", async ({ page }) => {
   test.skip(film, "the life video replaced the gallery");
-  test.setTimeout(150_000); // steps through every photo (19 and counting)
+  test.setTimeout(150_000);
   await page.clock.install();
   await boot(page, "explore");
   const errs = errors(page);
@@ -94,13 +94,15 @@ test("Explore: one gallery that cycles every photo with the dot transition and w
   const frame = page.locator("[data-gallery]");
   await expect(frame).toHaveCount(1);
   await frame.scrollIntoViewIfNeeded();
+  // the desktop timeline shows only the current year's photos (2018 first)
+  const year = journeyPhotos["ch-2018"].map((id) => `/media/${id}.jpg`);
   const seen = new Set<string>();
-  for (let i = 0; i <= gallery.length; i++) {
+  for (let i = 0; i <= year.length + 1; i++) {
     const src = await frame.locator("img").first().getAttribute("src");
     if (src) seen.add(src.split("?")[0]);
     await page.clock.runFor(7200);
   }
-  expect(seen.size).toBe(gallery.length);
+  expect([...seen].sort()).toEqual([...year].sort());
   await expect(page.locator('[data-gallery] [aria-label*="ause"]:visible')).toHaveCount(0);
   expect(errs).toEqual([]);
 });

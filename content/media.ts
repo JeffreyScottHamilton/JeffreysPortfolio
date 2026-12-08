@@ -110,3 +110,16 @@ export const lifeVideo: LifeVideo = {
   hls: "/media/life/master.m3u8",
   aspect: 16 / 9,
 };
+
+/**
+ * Photos shown with each About year, by gallery id. STAND-INS until the
+ * real childhood photos for each year arrive: swap the ids (add the files to
+ * public/media and to `gallery` above). Photos not listed are not shown on
+ * the desktop timeline.
+ */
+export const journeyPhotos: Record<"ch-2018" | "ch-2022" | "ch-2024" | "ch-now", string[]> = {
+  "ch-2018": ["01", "colonial", "nerf-war"],
+  "ch-2022": ["classroom", "watermelon", "IMG_9737"],
+  "ch-2024": ["IMG_2768", "IMG_9223", "09"],
+  "ch-now": ["IMG_2499", "IMG_8282", "IMG_7371", "hot-tub-night"],
+};

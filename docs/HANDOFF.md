@@ -292,3 +292,12 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - `components/explore/Contact.tsx`: the heading "Still curious?" became "Let's work / together." (screen readers get one line). The "Let's work together" lead line under the icons is gone, so the section reads heading, red rule, icons, email.
 - `ContactList` no longer takes a `lead` prop; its CSS (`.contact-lead`) was removed.
 - Test: the phone check now looks for the email link instead of `.x-to-work`.
+
+## About timeline redesign (stand-in photos)
+
+- Desktop/tablet About timeline is now one layered scene instead of three columns: the dot year big in the back (`.x-j-year`), the year's photo in front of its right edge (`.x-j-frame`), the words bottom-left (`.x-j-chapters`). Layout lives in `styles/explore.css` (journey section + the ≤1024 block).
+- New timeline under the header (`.x-j-line`): 2018 / 2022 / 2023 / now, red fill driven by `--jp` (set in `applyText`), fades in with `--jb`; each label jumps to its year.
+- Each year shows its own photos: `journeyPhotos` in `content/media.ts` maps chapter id → gallery ids. **These are stand-ins**; swap in the real childhood photos per year. `PhotoWave` got an optional `range` prop (cycle only that slice; changing it moves to the new slice's first photo).
+- At "now" a "▶ The film · 2025–2026 / Coming soon" badge shows under the frame (`.x-j-film`). Once `lifeVideo.status` is "ready", the video replaces the photos at "now" only.
+- Phones / reduced motion (stacked layout) unchanged: still cycle all photos.
+- Test: the gallery test now checks the 2018 set cycles and wraps.

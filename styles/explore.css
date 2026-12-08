@@ -67,39 +67,43 @@
 .mode-explore .x-journey.is-stage {
   height: calc(100dvh + 4 * 80dvh);
 }
+/* one layered scene: the dot year big in the back, the year's photo in
+   front of its right edge, the words in the bottom-left corner and a small
+   timeline under the header */
 .mode-explore .is-stage .x-j-stage {
   position: sticky;
   top: 0;
   height: 100dvh;
   overflow: clip;
-  display: grid;
-  grid-template-columns: minmax(0, 32fr) minmax(0, 36fr) minmax(0, 32fr);
-  grid-template-rows: var(--path-h) minmax(0, 1fr);
 }
 .mode-explore .x-j-year {
-  grid-column: 2;
-  grid-row: 1 / -1;
   position: relative;
   z-index: 1;
   pointer-events: none;
 }
+.mode-explore .is-stage .x-j-year {
+  position: absolute;
+  left: calc(var(--gutter) - 2vw);
+  top: calc(var(--path-h) + 1dvh);
+  width: 56vw;
+  height: 52dvh;
+}
 .mode-explore .x-j-canvas {
   position: absolute;
-  left: -2%;
-  top: 15%;
-  width: 116%;
-  height: 72%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   color: var(--ink);
   font-family: var(--font);
 }
 .mode-explore .is-stage .x-j-chapters {
-  grid-column: 1;
-  grid-row: 2;
-  position: relative;
+  position: absolute;
   z-index: 3;
+  left: var(--gutter);
+  bottom: 7dvh;
+  width: min(42vw, 600px);
   display: grid;
-  align-items: center;
-  padding: 0 clamp(12px, 1.6vw, 28px) 3dvh var(--gutter);
+  align-items: end;
 }
 .mode-explore .is-stage .x-chapter {
   grid-area: 1 / 1;
@@ -111,13 +115,115 @@
   pointer-events: auto;
 }
 .mode-explore .is-stage .x-j-frame {
-  grid-column: 3;
-  grid-row: 2;
-  position: relative;
+  position: absolute;
   z-index: 2;
+  right: var(--gutter);
+  top: 31dvh;
+  width: min(36vw, 56dvh * 1.25);
+}
+.mode-explore .is-stage .photo-wave {
+  max-width: none;
+}
+
+/* timeline: 2018 ─ 2022 ─ 2023 ─ now, filling as you scroll */
+.mode-explore .x-j-line {
+  position: absolute;
+  z-index: 4;
+  left: var(--gutter);
+  top: calc(var(--header-h) + 6px);
+  opacity: var(--jb, 0);
+  transform: translateY(calc((1 - var(--jb, 0)) * -8px));
+  pointer-events: none;
+}
+.mode-explore .x-j-line ol {
+  list-style: none;
+  margin: 0 0 0 -10px;
+  padding: 0;
+  display: flex;
+  gap: clamp(10px, 1.6vw, 24px);
+}
+.mode-explore .x-j-mark {
+  pointer-events: auto;
+  min-height: 40px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.82rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.mode-explore .x-j-mark[data-on="1"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .mode-explore .x-j-mark:hover {
+    color: var(--ink);
+  }
+}
+.mode-explore .x-j-mark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.mode-explore .x-j-track {
+  display: block;
+  height: 2px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.mode-explore .x-j-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--jp, 0));
+}
+
+/* "now": where the photos become the film */
+.mode-explore .x-j-film {
+  position: absolute;
+  left: 18px;
+  bottom: -66px;
   display: flex;
   align-items: center;
-  padding: 0 var(--gutter) 6dvh clamp(8px, 1.4vw, 24px);
+  gap: 12px;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none;
+}
+.mode-explore .x-j-film[data-on="1"] {
+  opacity: 1;
+  transform: none;
+}
+.mode-explore .x-j-film-play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.85rem;
+  padding-left: 3px;
+}
+.mode-explore .x-j-film b {
+  display: block;
+  font-weight: 600;
+  font-size: 0.98rem;
+}
+.mode-explore .x-j-film small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* ---- stacked (mobile, short screens, reduced motion) */
@@ -559,34 +665,17 @@
     width: 70%;
     height: 78%;
   }
-  .mode-explore .is-stage .x-j-stage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: var(--path-h) minmax(0, 1fr) auto;
-  }
-  .mode-explore .is-stage .x-j-chapters {
-    grid-row: 2 / -1;
-  }
-  .mode-explore .x-j-year {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .mode-explore .x-j-canvas {
-    left: -6%;
-    top: 2%;
-    width: 112%;
-    height: 90%;
+  .mode-explore .is-stage .x-j-year {
+    width: 84vw;
+    height: 40dvh;
   }
   .mode-explore .is-stage .x-j-frame {
-    grid-column: 2;
-    grid-row: 3;
-    justify-content: center;
-    padding: 0 var(--gutter) 5dvh 8px;
+    top: auto;
+    bottom: 9dvh;
+    width: min(44vw, 34dvh * 1.25);
   }
-  .mode-explore .is-stage .photo-wave {
-    max-width: min(100%, 42dvh * 1.25);
-  }
-  .mode-explore .is-stage .photo-wave.is-film {
-    max-width: min(100%, 42dvh * 1.78);
+  .mode-explore .is-stage .x-j-chapters {
+    width: 46vw;
   }
   .mode-explore .x-contact-copy {
     max-width: 62%;

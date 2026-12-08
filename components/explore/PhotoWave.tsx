@@ -71,9 +71,13 @@ const sm = (v: number) => {
 
 export default function PhotoWave({
   photos,
+  range,
   className = "",
 }: {
   photos: Media[];
+  /** cycle only photos[range[0] .. range[1]-1] (the current year's set);
+   *  changing it moves to that set's first photo right away */
+  range?: readonly [number, number];
   className?: string;
 }) {
   const { reducedMotion } = usePortfolio();
@@ -83,6 +87,8 @@ export default function PhotoWave({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hintRef = useRef<HTMLParagraphElement>(null);
   const advanceRef = useRef<() => void>(() => {});
+  const retargetRef = useRef<() => void>(() => {});
+  const rangeRef = useRef<readonly [number, number]>(range ?? [0, photos.length]);
   const hintDone = useRef(false);
   const hintCancel = useRef<() => void>(() => {});
   const [hint, setHint] = useState(true);
@@ -127,12 +133,27 @@ export default function PhotoWave({
 
     let precompute: (n: Loaded) => void = () => {};
 
+    const span = () => {
+      const [a, b] = rangeRef.current;
+      return [a, Math.max(1, b - a)] as const;
+    };
+    const inRange = (i: number) => {
+      const [a, n] = span();
+      return i >= a && i < a + n;
+    };
+    /** i, wrapped into the current set */
+    const wrap = (i: number) => {
+      const [a, n] = span();
+      return a + ((((i - a) % n) + n) % n);
+    };
+
     // ---- preload the next decodable photo (skip failures, never an empty box)
     const preload = (from: number, tries = 0) => {
-      if (!alive || tries >= photos.length) return;
-      const i = from % photos.length;
+      const n = span()[1];
+      if (!alive || tries >= n) return;
+      const i = wrap(from);
       if (i === s.index || s.failed.has(i)) {
-        if (tries < photos.length - 1) preload(i + 1, tries + 1);
+        if (tries < n - 1) preload(i + 1, tries + 1);
         return;
       }
       s.loading = true;
@@ -143,6 +164,11 @@ export default function PhotoWave({
         .then(() => {
           if (!alive) return;
           s.loading = false;
+          // the set changed while this one loaded: fetch from the new set
+          if (!inRange(i)) {
+            preload(span()[0]);
+            return;
+          }
           s.next = { index: i, img: im };
           precompute(s.next);
         })
@@ -461,6 +487,15 @@ export default function PhotoWave({
       }
     };
 
+    // a new set (another year): drop a queued photo from the old set and
+    // change to the new set's first photo as soon as it's ready
+    retargetRef.current = () => {
+      if (inRange(s.index)) return;
+      if (s.next && !inRange(s.next.index)) s.next = null;
+      s.want = true;
+      if (!s.loading && !s.next) preload(span()[0]);
+    };
+
     const io = new IntersectionObserver(
       ([e]) => {
         s.inView = e.isIntersecting;
@@ -504,6 +539,7 @@ export default function PhotoWave({
     return () => {
       alive = false;
       advanceRef.current = () => {};
+      retargetRef.current = () => {};
       s.want = false;
       timers.forEach((t) => clearTimeout(t));
       cancelAnimationFrame(raf);
@@ -518,6 +554,13 @@ export default function PhotoWave({
       s.busy = false;
     };
   }, [photos, reducedMotion]);
+
+  const r0 = range?.[0] ?? 0;
+  const r1 = range?.[1] ?? photos.length;
+  useEffect(() => {
+    rangeRef.current = [r0, r1];
+    retargetRef.current();
+  }, [r0, r1]);
 
   // the one-time hint: forms from dots when the frame is first in view
   useEffect(() => {
