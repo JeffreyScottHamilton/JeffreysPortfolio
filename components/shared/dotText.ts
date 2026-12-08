@@ -750,6 +750,14 @@ const FLY = 0.56; // share of the morph one dot spends flying
 const IN_START = 0.88; // target DOM text starts to show
 const DOT_OUT = 0.92; // dots start to fade under it
 const DRIFT = 3.5;
+/* the build (Work hero style): with a DOM target, the dots land early and a
+   grey halftone grid of the target grows in on a front from where they came
+   from, then the real thing shows over it */
+const LAND = 0.68; // flight squeezed into this share when there is a build
+const BUILD0 = 0.5; // first grid dots grow
+const BUILD_SPREAD = 0.24; // front travel time
+const BUILD_GROW = 0.14; // one dot's grow time
+const GRID_FRINGE = 1.6; // px
 
 type TextSide = Extract<Side, { text: HTMLElement[] }>;
 type PicSide = Extract<Side, { picture: unknown }>;
@@ -920,6 +928,14 @@ export class DotMorph {
   private bend = new Float32Array(0);
   private amp = new Float32Array(0);
   private dly = new Float32Array(0);
+  /** the build grid (anchor px): centres, radii, front delays */
+  private gx = new Float32Array(0);
+  private gy = new Float32Array(0);
+  private gr = new Float32Array(0);
+  private gd = new Float32Array(0);
+  private gc = 0;
+  private gRed = 0;
+  private gCyan = 0;
   private a0: XY = { x: 0, y: 0 };
   private buildId = 0;
   private dtA = -1;
@@ -1053,11 +1069,93 @@ export class DotMorph {
     };
     fill(ga, this.ax, this.ay, this.ar, this.ac, this.bx, this.by, this.bc, 0);
     fill(gb, this.bx, this.by, this.br, this.bc, this.ax, this.ay, this.ac, 1);
+    this.buildGrid(B, A);
     if (!this.layer) this.layer = acquireLayer();
     this.listen();
     this.ready = true;
     this.update(this.p);
     return true;
+  }
+
+  /** The target as a grey halftone on a fixed grid, front from the source. */
+  private buildGrid(B: Cloud | null, A: Cloud | null) {
+    this.gx = this.gy = this.gr = this.gd = new Float32Array(0);
+    if (!B || !B.n || !domOf(this.o.to) || typeof document === "undefined") return;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
+    for (let i = 0; i < B.n; i++) {
+      const r = B.r[i];
+      x0 = Math.min(x0, B.x[i] - r);
+      y0 = Math.min(y0, B.y[i] - r);
+      x1 = Math.max(x1, B.x[i] + r);
+      y1 = Math.max(y1, B.y[i] + r);
+    }
+    const bw = x1 - x0,
+      bh = y1 - y0;
+    if (!(bw > 4 && bh > 4)) return;
+    const G = Math.max(3.5, Math.sqrt((bw * bh) / 7000));
+    const cols = Math.ceil(bw / G) + 1,
+      rows = Math.ceil(bh / G) + 1;
+    const off = document.createElement("canvas");
+    off.width = cols;
+    off.height = rows;
+    const g = off.getContext("2d", { willReadFrequently: true });
+    if (!g) return;
+    g.setTransform(1 / G, 0, 0, 1 / G, 0.5, 0.5);
+    const D = new DotPaths(bw + 16, bh + 16);
+    for (let i = 0; i < B.n; i++) D.add(0, B.x[i] - x0, B.y[i] - y0, Math.max(B.r[i], 0.6));
+    const solo = new Palette();
+    solo.idx("#fff");
+    D.fill(g, solo, 1);
+    let px: Uint8ClampedArray;
+    try {
+      px = g.getImageData(0, 0, cols, rows).data;
+    } catch {
+      return;
+    }
+    // the front starts where the dots come from (the source's centre)
+    let ox = (x0 + x1) / 2,
+      oy = (y0 + y1) / 2;
+    if (A && A.n) {
+      ox = oy = 0;
+      for (let i = 0; i < A.n; i++) {
+        ox += A.x[i];
+        oy += A.y[i];
+      }
+      ox /= A.n;
+      oy /= A.n;
+    }
+    const xs: number[] = [],
+      ys: number[] = [],
+      rs: number[] = [],
+      ds: number[] = [];
+    let dmax = 1;
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        const a = px[(j * cols + i) * 4 + 3] / 255;
+        const w = Math.min(1, a * 1.6);
+        if (w < 0.08) continue;
+        const x = x0 + i * G,
+          y = y0 + j * G;
+        xs.push(x);
+        ys.push(y);
+        rs.push(G * 0.46 * Math.sqrt(w));
+        const dd = Math.hypot(x - ox, y - oy);
+        ds.push(dd);
+        dmax = Math.max(dmax, dd);
+      }
+    const salt = this.o.salt ?? 1;
+    // a ragged front: distance plus a little grain
+    for (let k = 0; k < ds.length; k++) ds[k] = Math.min(1, (ds[k] / dmax) * 0.88 + 0.12 * hash01(k, salt, 40));
+    this.gx = Float32Array.from(xs);
+    this.gy = Float32Array.from(ys);
+    this.gr = Float32Array.from(rs);
+    this.gd = Float32Array.from(ds);
+    this.gc = this.pal.idx("rgb(150,150,150)");
+    this.gRed = this.pal.idx("rgb(255,59,47)");
+    this.gCyan = this.pal.idx("rgb(53,200,224)");
   }
 
   /**
@@ -1110,7 +1208,36 @@ export class DotMorph {
     const shift = this.anchorXY();
     const sx = shift.x;
     const sy = shift.y;
+    const grid = this.gx.length > 0;
+    const k = grid ? LAND / (FLY0 + STAG + FLY) : 1;
+    // with a build, the flown dots hand over to the grid as it grows
+    const flyAlpha = grid ? 1 - smooth(norm(p, BUILD0 + 0.12, BUILD0 + BUILD_SPREAD + BUILD_GROW)) : 1;
     this.layer.paint((ctx, W, H) => {
+      if (grid) {
+        const Gm = new DotPaths(W, H),
+          Gf = new DotPaths(W, H);
+        const { gx, gy, gr, gd } = this;
+        for (let i = 0; i < gx.length; i++) {
+          const e = smooth(norm(p, BUILD0 + gd[i] * BUILD_SPREAD, BUILD0 + gd[i] * BUILD_SPREAD + BUILD_GROW));
+          if (e <= 0) continue;
+          let x = sx + gx[i],
+            y = sy + gy[i];
+          const s = Math.sin(Math.PI * e);
+          if (s > 0.02) {
+            const [cx, cy] = curl(x, y, p * 4);
+            x += cx * 2.5 * s;
+            y += cy * 2.5 * s;
+            if (s > 0.2) {
+              Gf.add(this.gRed, x - GRID_FRINGE * s, y, gr[i] * e);
+              Gf.add(this.gCyan, x + GRID_FRINGE * s, y, gr[i] * e);
+            }
+          }
+          Gm.add(this.gc, x, y, gr[i] * e);
+        }
+        Gf.fill(ctx, this.pal, alpha * 0.35);
+        Gm.fill(ctx, this.pal, alpha);
+      }
+      if (flyAlpha <= 0.002) return;
       const P = new DotPaths(W, H);
       const { ax, ay, ar, ac, bx, by, br, bc, dly, bend, amp } = this;
       const stir = swirl.live;
@@ -1120,7 +1247,7 @@ export class DotMorph {
         const rb = br[m];
         if (ra <= 0 && rb <= 0) continue;
         const dl = dly[m];
-        const u = norm(p, FLY0 + dl * STAG, FLY0 + dl * STAG + FLY);
+        const u = norm(p, (FLY0 + dl * STAG) * k, (FLY0 + dl * STAG + FLY) * k);
         const e = easeIO(u);
         const r = (ra + (rb - ra) * e) * (1 - 0.35 * Math.sin(Math.PI * e));
         const [x, y] = flight(sx + ax[m], sy + ay[m], sx + bx[m], sy + by[m], e, bend[m], p, DRIFT * amp[m]);
@@ -1129,7 +1256,7 @@ export class DotMorph {
           P.add(e < 0.5 ? ac[m] : bc[m], x + d[0], y + d[1], r);
         } else P.add(e < 0.5 ? ac[m] : bc[m], x, y, r);
       }
-      P.fill(ctx, this.pal, alpha);
+      P.fill(ctx, this.pal, alpha * flyAlpha);
     });
   }
 
