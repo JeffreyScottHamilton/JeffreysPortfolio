@@ -91,13 +91,13 @@ const smooth01 = (v: number) => {
 const inOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 
 /** the ribbon around each year in the mini timeline: a different frame each time */
-/** spin: rad/s around the year (sign = direction); blob: how much it wobbles like slime */
+/** spin: rad/s around the year (sign = direction); blob: how much it breathes (kept small: a drift, not a show) */
 type RingShape = { e: number; tilt: number; rx: number; ry: number; wave: number; spin: number; blob: number };
 const RING_SHAPES: RingShape[] = [
-  { e: 2, tilt: -0.2, rx: 0.62, ry: 0.95, wave: 2, spin: 0.22, blob: 1 }, // 2018: tilted oval
-  { e: 6, tilt: 0.05, rx: 0.7, ry: 1.25, wave: 3, spin: -0.32, blob: 0.7 }, // 2022: rounded box, the other way
-  { e: 2, tilt: 0.24, rx: 0.64, ry: 1.05, wave: 5, spin: 0.4, blob: 1.4 }, // 2024: opposite lean, loosest
-  { e: 3.4, tilt: -0.07, rx: 0.7, ry: 1.3, wave: 2, spin: -0.26, blob: 1.1 }, // now: squircle
+  { e: 2, tilt: -0.2, rx: 0.62, ry: 0.95, wave: 2, spin: 0.12, blob: 0.35 }, // 2018: tilted oval
+  { e: 6, tilt: 0.05, rx: 0.7, ry: 1.25, wave: 3, spin: -0.16, blob: 0.25 }, // 2022: rounded box, the other way
+  { e: 2, tilt: 0.24, rx: 0.64, ry: 1.05, wave: 5, spin: 0.18, blob: 0.4 }, // 2024: opposite lean, loosest
+  { e: 3.4, tilt: -0.07, rx: 0.7, ry: 1.3, wave: 2, spin: -0.14, blob: 0.35 }, // now: squircle
 ];
 /** one live ribbon: its frame plus where it sits */
 type RingDef = RingShape & { cx: number; cy: number; rx0: number; ry0: number; ct: number; st: number; ph: number };
@@ -119,6 +119,8 @@ export class YearField {
   private rings: RingDef[] = [];
   private rid = new Int16Array(0);
   private rth = new Float32Array(0);
+  /** when the ribbons started moving (ms); they ease in from rest so nothing jumps */
+  private since = -1;
   private roff = new Float32Array(0);
   private last = 0;
   private visible = true;
@@ -539,7 +541,7 @@ export class YearField {
     const blob = rest
       ? 1
       : 1 + d.blob * (0.07 * Math.sin(3 * th + 1.1 * T + d.ph) + 0.045 * Math.sin(5 * th - 0.8 * T + 2 * d.ph));
-    const off = this.roff[i] * (rest ? 1 : 1 + 0.45 * Math.sin(1.3 * T + th * 2 + d.ph));
+    const off = this.roff[i] * (rest ? 1 : 1 + 0.2 * Math.sin(1.3 * T + th * 2 + d.ph));
     const se = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 2 / d.e);
     const ex = se(Math.cos(th)) * (d.rx0 * blob + off);
     const ey = se(Math.sin(th)) * (d.ry0 * blob + off * 0.8);
@@ -753,7 +755,9 @@ export class YearField {
     if (Math.abs(this.tT - this.t) < 0.002) this.t = this.tT;
     const handing = !!this.hand && this.b > 0 && this.b < 1;
     // a ribbon is showing (timeline built, before the film): it keeps moving
-    const alive = this.visible && this.rings.length > 0 && this.b > 0 && this.t < this.tx.length - 1.02;
+    const alive = this.visible && this.rings.length > 0 && this.b >= 1 && this.t < this.tx.length - 1.02;
+    if (alive && this.since < 0) this.since = now;
+    if (!alive && this.b < 1) this.since = -1;
     const moved = this.b !== this.drawnB || this.t !== this.drawnT;
     if ((this.visible || handing || this.hActive) && (alive || moved)) this.draw();
     if (this.hand) this.onHand?.(this.b, this.hActive);
@@ -796,8 +800,9 @@ export class YearField {
     const paths = [new Path2D(), new Path2D(), new Path2D()];
     const glyphs: [number, number, number, string, number][] = [];
     const diag = Math.hypot(W, H);
-    const T = performance.now() / 1000;
-    const live = this.rings.length > 0 && this.rid.length === N;
+    const live = this.rings.length > 0 && this.rid.length === N && this.since >= 0;
+    const T = live ? (performance.now() - this.since) / 1000 : 0;
+    const amp = smooth01(Math.min(1, T / 2.5));
     for (let i = 0; i < N; i++) {
       // morph between neighbouring years
       const p2 = clamp01((f - this.delay2[i] * 0.35) / 0.65);
@@ -827,8 +832,8 @@ export class YearField {
         if (w > 0) {
           const [lx, ly] = this.ringAt(i, T);
           const [sx, sy] = this.ringAt(i, -1);
-          x += (lx - sx) * w;
-          y += (ly - sy) * w;
+          x += (lx - sx) * w * amp;
+          y += (ly - sy) * w * amp;
         }
       }
       // build from the loose positions
