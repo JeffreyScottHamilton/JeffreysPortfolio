@@ -352,3 +352,4 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - The ribbons are alive: each surplus dot remembers its ring, angle and strand (`rings`/`rid`/`rth`/`roff`, `ringAt` in `yearField.ts`), and while a ribbon shows the loop keeps drawing it spinning its own way (`spin`, sign = direction: 2018 →, 2022 ←, 2024 → faster, now ←) with a slow slime wobble (`blob`). The loop only runs while the stage is visible and before the film.
 
 - About rings: the motion is a calm drift now (small spin and blob values in `RING_SHAPES`), not slime. It eases in from rest over 2.5s once the build finishes (`since`/`amp` in yearField.ts), so the first ring doesn't snap from still to moving.
+- Film → head uses LatticeMorph (components/explore/latticeMorph.ts), Work-hero style: fixed dot grid, dots resize from film frame to portrait top→bottom with scroll, ink drift + red/cyan fringe.

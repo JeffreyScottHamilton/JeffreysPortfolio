@@ -8,6 +8,7 @@ import { DotMorph, norm, play } from "@/components/shared/dotText";
 import { inertia } from "@/components/shared/inertia";
 import { directionSnap, SNAP_FEEL } from "@/components/shared/scrollSnap";
 import Arrival from "./Arrival";
+import { LatticeMorph, type Rect } from "./latticeMorph";
 
 /** contact copy (forms from dots on arrival, dissolves into the reprise) */
 const CONTACT_TEXT =
@@ -23,6 +24,20 @@ const SWAP: [number, number] = [0.06, 0.86];
 /** phones: no scroll scrubs — the copy forms from dots on a short clock */
 const PHONE = "(max-width: 720px)";
 const FORM_MS = 1100;
+
+/** an <img> drawn object-fit: cover (at its object-position) into a rect */
+function drawCover(g: CanvasRenderingContext2D, img: HTMLImageElement, r: Rect) {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  if (!iw || !ih) return;
+  const [px, py] = getComputedStyle(img).objectPosition.split(" ").map((v) => (v.endsWith("%") ? parseFloat(v) / 100 : 0.5));
+  const k = Math.max(r.w / iw, r.h / ih);
+  const sw = r.w / k;
+  const sh = r.h / k;
+  g.filter = getComputedStyle(img).filter || "none";
+  g.drawImage(img, (iw - sw) * (px ?? 0.5), (ih - sh) * (py ?? 0.5), sw, sh, r.x, r.y, r.w, r.h);
+  g.filter = "none";
+}
 
 export default function Contact() {
   const { reducedMotion, hydrated } = usePortfolio();
@@ -132,15 +147,57 @@ export default function Contact() {
       anchor: st,
       salt: 51,
     });
+    // the film becomes the head in the Work hero's style: one still dot
+    // grid, each dot resizing from the film to the face, top to bottom
+    const filmEl = journey?.querySelector<HTMLElement>(".x-j-film > *") ?? null;
+    const frame = journey?.querySelector<HTMLElement>(".x-j-film-view") ?? null;
+    const headCv = head?.querySelector<HTMLCanvasElement>("canvas") ?? null;
+    const scrollAt = () => {
+      const top = sec.getBoundingClientRect().top + scrollY;
+      return { s0: top - innerHeight, s1: top };
+    };
     const face =
-      photo && head
-        ? new DotMorph({
-            from: { picture: photo, hide: true, pick: "img" },
-            to: { picture: head, pick: "canvas" },
-            anchor: st,
-            salt: 57,
-            // a finer grid than text: the face should read before it lands
-            maxDots: innerWidth < 720 ? 6000 : 16000,
+      (photo || frame) && head && headCv
+        ? new LatticeMorph({
+            a: () => {
+              const { s0 } = scrollAt();
+              const img = photo?.querySelector("img");
+              const el = img ?? frame;
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              if (r.width < 8) return null;
+              const rect = { x: r.left, y: r.top + Math.max(0, scrollY - s0), w: r.width, h: r.height };
+              if (img) return { rect, draw: (g) => drawCover(g, img, rect) };
+              const cs = getComputedStyle(frame!);
+              const play = frame!.querySelector<HTMLElement>(".x-j-film-play");
+              const pr = play?.getBoundingClientRect();
+              const pc = play ? getComputedStyle(play).backgroundColor : "";
+              return {
+                rect,
+                draw: (g) => {
+                  g.strokeStyle = cs.borderTopColor;
+                  g.lineWidth = parseFloat(cs.borderTopWidth) || 2;
+                  g.beginPath();
+                  g.roundRect(rect.x + 1, rect.y + 1, rect.w - 2, rect.h - 2, parseFloat(cs.borderTopLeftRadius) || 0);
+                  g.stroke();
+                  if (pr?.width) {
+                    g.fillStyle = pc;
+                    g.beginPath();
+                    g.arc(pr.left + pr.width / 2, rect.y + (pr.top - r.top) + pr.height / 2, pr.width / 2, 0, Math.PI * 2);
+                    g.fill();
+                  }
+                },
+              };
+            },
+            b: () => {
+              const { s1 } = scrollAt();
+              const r = headCv.getBoundingClientRect();
+              if (r.width < 8) return null;
+              const rect = { x: r.left, y: r.top - Math.max(0, s1 - scrollY), w: r.width, h: r.height };
+              return { rect, draw: (g) => g.drawImage(headCv, rect.x, rect.y, rect.w, rect.h) };
+            },
+            fadeA: filmEl,
+            fadeB: head,
           })
         : null;
     // exit: its dots travel and re-form as the opening's copy (the reprise)
@@ -155,14 +212,15 @@ export default function Contact() {
     const draw = () => {
       // (once the exit has begun the arrival is complete, however fast the scroll)
       form.update(pOut > 0 ? 1 : pIn);
-      face?.update(pOut > 0 ? 1 : norm(pIn, 0, 0.85));
+      face?.update(pOut > 0 ? 1 : norm(pIn, 0, 0.92));
       swap.update(norm(pOut, ...SWAP));
     };
     // the arrival's two sides only sit still relative to each other once the
     // journey's pin has released (this window): measure them in it
     const measureIn = () => {
       form.measure().then(draw);
-      face?.measure().then(draw);
+      face?.measure();
+      draw();
     };
     const remeasure = () => {
       measureIn();
