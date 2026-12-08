@@ -353,3 +353,4 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 
 - About rings: the motion is a calm drift now (small spin and blob values in `RING_SHAPES`), not slime. It eases in from rest over 2.5s once the build finishes (`since`/`amp` in yearField.ts), so the first ring doesn't snap from still to moving.
 - Film → portrait LatticeMorph was tried and reverted (owner: worse). Instead the **mode switch** (ModeSweep.tsx) now uses the Work-hero halftone style: the screen becomes one fixed dot grid (pitch 4–5 px), the new page is sampled onto the same grid, and a front sweeps from the new tab's side resizing each dot old → new with curl drift, a push and a red/cyan fringe (PAN_MS 950).
+- Mode switch lattice reverted (owner: worse); ModeSweep back to the side-by-side dot pan.
