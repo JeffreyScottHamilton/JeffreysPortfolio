@@ -281,7 +281,7 @@ function readBlock(el: HTMLElement, o: Required<Omit<SampleOpts, "palette" | "or
     const bw = parseFloat(cs.borderTopWidth) || 0;
     if (o.rules && bw > 0 && cs.borderTopStyle !== "none" && !transparent(cs.borderTopColor)) {
       const rr = r.getBoundingClientRect();
-      if (rr.width > 0 && rr.height > 0 && rr.width <= 160 && rr.height <= 160) {
+      if (rr.width > 0 && rr.height > 0 && ((rr.width <= 160 && rr.height <= 160) || r.hasAttribute("data-dot-frame"))) {
         const c = cs.borderTopColor;
         push(c, { k: "r", x: rr.left, y: rr.top, w: rr.width, h: bw });
         push(c, { k: "r", x: rr.left, y: rr.bottom - bw, w: rr.width, h: bw });

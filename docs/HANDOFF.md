@@ -317,3 +317,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - The dot year glides between spots with the scroll (inline translate in `applyText`); the words' dots fly to the new spot (ChapterDots); 2–3 overlapped photos per year (`journeyPhotos` in `content/media.ts`, stand-ins) deal in once the year is built.
 - Chapter headings are sr-only on the stage; the stacked (phone) layout keeps them and shows the photos under each chapter.
 - "now" has no photos; it still hands off to the film.
+
+## About: links instead of photos, the year dissolves between spots, a pause before the film
+- Photos removed again. Years carry real links (framed pills, `links` in `CHAPTERS`, Journey.tsx): 2022 → YouTube (Jeffrey_Creates); 2023–24 → Modrinth mods + GitHub (`contact.modrinth` added in content/portfolio.ts). The pills are marked `data-dot-frame` so the dot sampler (components/shared/dotText.ts) carries their frames at any size.
+- yearField.ts: between years every particle comes apart into the loose cloud and re-forms as the next year; the box moves while it's dissolved.
+- The film only takes over once "now" is fully formed (`atNow`), then after `FILM_MS` = 2400 ms.

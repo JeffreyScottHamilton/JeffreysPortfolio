@@ -129,81 +129,35 @@
   max-width: 20em;
 }
 
-/* a couple of overlapped photos per year, dealt into that year's spot */
-.mode-explore .x-j-snapbox {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
+/* real links for a year: framed pills (their frames travel as dots too) */
+.mode-explore .x-j-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.mode-explore .x-j-snaps {
-  position: relative;
-  aspect-ratio: 5 / 4;
+.mode-explore .x-chapter[data-center] .x-j-links {
+  justify-content: center;
 }
-.mode-explore .is-stage .x-j-snaps {
-  position: absolute;
-  left: calc(var(--x) * 1vw);
-  top: calc(var(--y) * 1dvh);
-  width: var(--sw, min(34vw, 560px));
-}
-.mode-explore .x-j-snaps img {
-  position: absolute;
-  width: 62%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border: 6px solid var(--paper, #fff);
+.mode-explore .x-j-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1.5px solid var(--ink);
   border-radius: 10px;
-  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(0 0 0 / 0.08);
-  background: var(--paper, #fff);
-  rotate: var(--r);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-.mode-explore .x-j-snaps img:nth-child(1) {
-  left: 0;
-  top: 4%;
-  --r: -5deg;
-  --dx: -40px;
-}
-.mode-explore .x-j-snaps img:nth-child(2) {
-  right: 0;
-  top: 0;
-  width: 54%;
-  --r: 4deg;
-  --dx: 40px;
-}
-.mode-explore .x-j-snaps img:nth-child(3) {
-  left: 24%;
-  bottom: 0;
-  width: 50%;
-  --r: -1.5deg;
-  --dx: 0px;
-}
-/* on the stage they wait off-spot and deal in once the year is built */
-.mode-explore .is-stage .x-j-snaps img {
-  opacity: 0;
-  translate: var(--dx) 36px;
-  scale: 0.92;
-  rotate: calc(var(--r) * 3);
-  transition:
-    opacity 0.45s ease,
-    translate 0.7s var(--ease-out),
-    scale 0.7s var(--ease-out),
-    rotate 0.8s var(--ease-out);
-}
-.mode-explore .is-stage[data-built="1"] .x-j-snaps[data-on="1"] img {
-  opacity: 1;
-  translate: none;
-  scale: 1;
-  rotate: var(--r);
-}
-.mode-explore .is-stage[data-built="1"] .x-j-snaps[data-on="1"] img:nth-child(2) {
-  transition-delay: 0.09s;
-}
-.mode-explore .is-stage[data-built="1"] .x-j-snaps[data-on="1"] img:nth-child(3) {
-  transition-delay: 0.18s;
-}
-.mode-explore .is-stack .x-j-snaps {
-  width: min(100%, 460px);
-  margin-top: 28px;
+.mode-explore .x-j-links a:hover,
+.mode-explore .x-j-links a:focus-visible {
+  background: var(--ink);
+  color: var(--bg, #000);
 }
 .mode-explore .is-stage .x-chapter[data-on="1"] {
   pointer-events: auto;
@@ -303,8 +257,7 @@
 @media (prefers-reduced-motion: reduce) {
   .mode-explore .x-j-film,
   .mode-explore .x-j-canvas,
-  .mode-explore .x-j-chapters,
-  .mode-explore .x-j-snaps img {
+  .mode-explore .x-j-chapters {
     transition: none;
   }
 }
@@ -691,9 +644,6 @@
   }
   .mode-explore .is-stage .x-chapter {
     --tw: 62vw;
-  }
-  .mode-explore .is-stage .x-j-snaps {
-    --sw: 52vw;
   }
   .mode-explore .x-contact-copy {
     max-width: 62%;

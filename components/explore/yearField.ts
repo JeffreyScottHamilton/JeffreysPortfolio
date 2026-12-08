@@ -509,6 +509,13 @@ export class YearField {
       let y = ay[i] + (by[i] - ay[i]) * e2;
       let r = ar[i] + (br[i] - ar[i]) * e2;
       const acc = e2 < 0.5 ? aa[i] : ba[i];
+      // fully come apart into a loose cloud between years, then re-form
+      if (e2 > 0 && e2 < 1 && k0 !== k1) {
+        const w = Math.pow(Math.sin(Math.PI * e2), 0.6);
+        x += (this.lx[i] * W - x) * w * 0.92;
+        y += (this.ly[i] * H - y) * w * 0.92;
+        r *= 1 - 0.35 * w;
+      }
       if (e2 > 0 && e2 < 1) {
         const dx = bx[i] - ax[i];
         const dy = by[i] - ay[i];

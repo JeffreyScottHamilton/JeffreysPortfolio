@@ -81,29 +81,3 @@ export const lifeVideo: LifeVideo = {
   hls: "/media/life/master.m3u8",
   aspect: 16 / 9,
 };
-
-
-/**
- * A couple of overlapped photos with each About year (none on "now": the
- * film takes that spot). STAND-INS until the real photos for each year
- * arrive: drop the files in public/media and swap the entries.
- */
-export type Snap = { src: string; alt: string };
-export const journeyPhotos: Record<"ch-2018" | "ch-2022" | "ch-2024" | "ch-now", Snap[]> = {
-  "ch-2018": [
-    { src: "/media/01.jpg", alt: "Karate team together with medals" },
-    { src: "/media/colonial.jpg", alt: "Dressed up in colonial costumes" },
-    { src: "/media/nerf-war.jpg", alt: "A Nerf battle in the woods" },
-  ],
-  "ch-2022": [
-    { src: "/media/classroom.jpg", alt: "A classroom selfie with the whole class" },
-    { src: "/media/watermelon.jpg", alt: "Rubber bands on a watermelon until it pops" },
-    { src: "/media/IMG_9737.jpg", alt: "A selfie in the computer lab" },
-  ],
-  "ch-2024": [
-    { src: "/media/IMG_2768.jpg", alt: "Friends at the bowling alley" },
-    { src: "/media/IMG_9223.jpg", alt: "A group photo at the arcade" },
-    { src: "/media/09.jpg", alt: "Friends together in a hot tub" },
-  ],
-  "ch-now": [],
-};

@@ -258,6 +258,7 @@ export const contact = {
   phone: "",
   youtube: "https://www.youtube.com/@Jeffrey_Creates/videos",
   vr: "https://www.youtube.com/@JeffreyVR6399/videos",
+  modrinth: "https://modrinth.com/user/JeffreyHamilton",
 };
 export const journey = [
   {
