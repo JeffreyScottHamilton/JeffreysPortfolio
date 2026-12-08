@@ -63,10 +63,10 @@
   --path-h: calc(var(--header-h) + 32px);
 }
 
-/* ---- pinned stage (desktop / tablet): 4 × 80vh of scrubbed scroll */
+/* ---- pinned stage (desktop / tablet): scrubbed scroll */
 .mode-explore .x-journey.is-stage {
-  /* 3 steps between the years + 1 more where "now" becomes the film */
-  height: calc(100dvh + 5 * 80dvh);
+  /* 3 steps between the years, 1 where "now" zooms to the centre, 1 where it becomes the film */
+  height: calc(100dvh + 6 * 80dvh);
 }
 /* one scene: the words up top, the dot year under them; resting on "now"
    both step aside and the film takes the whole stage */
@@ -108,10 +108,10 @@
    Each chapter is a centred column under its year (--x is the centre) */
 .mode-explore .is-stage .x-chapter {
   position: absolute;
-  left: calc(var(--x) * 1vw - var(--tw, min(36vw, 540px)) / 2);
+  left: calc(var(--x) * 1vw - var(--tw, 22vw) / 2);
   text-align: center;
   top: calc(var(--y) * 1dvh);
-  width: var(--tw, min(36vw, 540px));
+  width: var(--tw, 22vw);
   --a: 0;
   opacity: var(--a);
   pointer-events: none;
@@ -164,7 +164,7 @@
    Journey.tsx): the words fade first, the year dots become the film's
    screen, then the film fades in over that dotted screen */
 .mode-explore .is-stage .x-j-chapters {
-  opacity: calc(1 - var(--film, 0) * 2.5);
+  opacity: calc(1 - var(--zoom, 0) * 2.5);
 }
 .mode-explore .is-stage .x-j-canvas {
   opacity: calc(1 - max(0, var(--film, 0) - 0.85) * 6.67);
@@ -620,7 +620,7 @@
     height: 78%;
   }
   .mode-explore .is-stage .x-chapter {
-    --tw: 62vw;
+    --tw: 23vw;
   }
   .mode-explore .x-contact-copy {
     max-width: 62%;

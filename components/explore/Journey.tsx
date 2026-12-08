@@ -78,32 +78,24 @@ function sentences(text: string) {
 /**
  * Where things sit on the pinned stage, as % of the screen: x is the centre of
  * the year and of the words under it, y the top of each. The placement is the
- * story: each year is one column, year over its words, and time walks left to
- * right like a timeline (2018 → 2022 → 2023–24). "Now" comes back to the
- * middle: the present, where the film then plays. Between years the dot year
- * comes apart, travels to its new spot and re-forms; the words travel as dots.
+ * story: a mini timeline. Each year takes the next column left to right
+ * (2018 → 2022 → 2023–24 → now) and the earlier ones stay, lighter, so you
+ * see the whole path build. The words under the newest year are the ones you
+ * read. Then the rest of the timeline dissolves and "now" zooms up to the
+ * centre, where it turns into the film.
  */
 type Spot = readonly [number, number];
 type Layout = { year: Spot; text: Spot };
+const COLS = [14, 38, 62, 86];
 const LAYOUTS: { wide: Layout[]; narrow: Layout[] } = {
-  wide: [
-    { year: [24, 14], text: [24, 46] },
-    { year: [50, 14], text: [50, 46] },
-    { year: [76, 14], text: [76, 46] },
-    { year: [50, 14], text: [50, 46] },
-  ],
-  narrow: [
-    { year: [38, 14], text: [38, 40] },
-    { year: [50, 14], text: [50, 40] },
-    { year: [62, 14], text: [62, 40] },
-    { year: [50, 14], text: [50, 40] },
-  ],
+  wide: COLS.map((x) => ({ year: [x, 15], text: [x, 36] }) as Layout),
+  narrow: COLS.map((x) => ({ year: [x, 15], text: [x, 31] }) as Layout),
 };
 const NARROW = "(max-width: 1024px)";
 const pos = (p: Spot): CSSProperties => ({ "--x": p[0], "--y": p[1] }) as CSSProperties;
 
-/** scroll steps on the stage: the years, then one more where "now" becomes the film */
-const STEPS = LAST + 1;
+/** scroll steps on the stage: the years, "now" zooms to the centre, then it becomes the film */
+const STEPS = LAST + 2;
 
 /* ------------------------------------------------------------ scrub maths */
 
@@ -259,9 +251,12 @@ export default function Journey() {
   }, [reducedMotion]);
 
   const applyText = useCallback((b: number, t: number) => {
-    // past "now" the scroll turns the dots into the film's screen
-    const f = clamp01(t - LAST);
+    // past "now": the timeline dissolves and "now" zooms to the centre,
+    // then the scroll turns those dots into the film's screen
+    const z = clamp01(t - LAST);
+    const f = clamp01(t - LAST - 1);
     const tc = Math.min(t, LAST);
+    sec.current?.style.setProperty("--zoom", z.toFixed(4));
     sec.current?.style.setProperty("--film", f.toFixed(4));
     setFilm(f > 0.97);
     chapters.current.forEach((el, k) => {
@@ -304,10 +299,16 @@ export default function Journey() {
           // each year in its own spot on the full-stage canvas: the dots travel between them
           boxes: (W, H) =>
             layout.current.map(({ year: [x, y] }) => {
-              const narrowNow = layout.current === LAYOUTS.narrow;
-              const w = narrowNow ? W * 0.6 : Math.min(W * 0.3, 560);
-              return { x: (x / 100) * W - w / 2, y: (y / 100) * H, w, h: H * (narrowNow ? 0.2 : 0.26) };
+              const w = W * 0.22;
+              const h = Math.min(H * 0.15, w * 0.5);
+              return { x: (x / 100) * W - w / 2, y: (y / 100) * H, w, h };
             }),
+          // then "now" big in the middle
+          zoom: (W, H) => {
+            const w = Math.min(W * 0.66, 980);
+            const h = Math.min(H * 0.42, w * 0.5);
+            return { x: (W - w) / 2, y: (H - h) / 2 + H * 0.02, w, h };
+          },
           // the step after "now": the dots become the film's screen, exactly where it plays
           screen: () => {
             const f = filmBox.current;

@@ -47,7 +47,13 @@ type Options = {
   /** one more step after the last year: the dots settle into this rect as a
    *  dotted screen with a play mark (the film then takes its place) */
   screen?: (W: number, H: number) => { x: number; y: number; w: number; h: number } | null;
+  /** timeline mode: the years build up side by side in their `boxes` (each
+   *  new year bursts out of the one before, earlier ones stay, lighter), then
+   *  one more step where the last year zooms up into this rect, centre stage,
+   *  while the others dissolve into it */
+  zoom?: (W: number, H: number) => Rect | null;
 };
+type Rect = { x: number; y: number; w: number; h: number };
 
 const RED = "#e2402b";
 const CYAN = "#20a7b8";
@@ -61,6 +67,16 @@ function rng(seed: number) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** an even random subset of `n` items */
+function evenPick<T>(a: T[], n: number, seed: number) {
+  const r = rng(seed);
+  return a
+    .map((p) => ({ p, k: r() }))
+    .sort((x, y) => x.k - y.k)
+    .slice(0, n)
+    .map((x) => x.p);
 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -77,7 +93,7 @@ const inOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2,
 export class YearField {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  private o: Required<Omit<Options, "onFrame" | "boxes" | "screen">> & Pick<Options, "onFrame" | "boxes" | "screen">;
+  private o: Required<Omit<Options, "onFrame" | "boxes" | "screen" | "zoom">> & Pick<Options, "onFrame" | "boxes" | "screen" | "zoom">;
   private W = 0;
   private H = 0;
   private dpr = 1;
@@ -107,6 +123,8 @@ export class YearField {
   private ty: Float32Array[] = [];
   private tr: Float32Array[] = [];
   private tacc: Uint8Array[] = [];
+  /** per step, per particle: how far it blows apart on the way into that step */
+  private tsc: Float32Array[] = [];
   // state
   private bT = 0;
   private tT = 0;
@@ -269,8 +287,11 @@ export class YearField {
     this.ty = [];
     this.tr = [];
     this.tacc = [];
+    this.tsc = [];
     const spots = this.o.boxes?.(W, H);
-    for (const [k, spec] of this.o.years.entries()) {
+    const zoom = spots ? this.o.zoom?.(W, H) : null;
+    if (spots && zoom) this.buildTimeline(spots, zoom, byPri, ku, kv);
+    else for (const [k, spec] of this.o.years.entries()) {
       const spot = spots?.[k] ?? { x: 0, y: 0, w: W, h: H };
       const Wk = Math.max(8, Math.round(spot.w));
       const Hk = Math.max(8, Math.round(spot.h));
@@ -353,6 +374,7 @@ export class YearField {
       this.ty.push(ty);
       this.tr.push(tr);
       this.tacc.push(ta);
+      this.tsc.push(new Float32Array(N).fill(1));
     }
     const sc = this.o.screen?.(W, H);
     if (sc && sc.w > 8 && sc.h > 8) this.pushScreen(sc);
@@ -415,9 +437,205 @@ export class YearField {
     this.ty.push(ty);
     this.tr.push(tr);
     this.tacc.push(ta);
+    this.tsc.push(new Float32Array(N).fill(1));
   }
 
-  private sample(spec: YearSpec, W: number, H: number) {
+  /** strip assignment: particles `part` onto targets `use` (same length), so
+   *  similar relative positions keep similar particles */
+  private strips(
+    use: Target[],
+    part: number[],
+    ku: Float32Array,
+    kv: Float32Array,
+    o: { x: number; y: number },
+    out: [Float32Array, Float32Array, Float32Array, Uint8Array],
+  ) {
+    const M = use.length;
+    const n = Math.max(1, Math.round(Math.sqrt(M) * 0.6));
+    const tS = [...use].sort((a, b) => a.x - b.x);
+    const pS = [...part].sort((a, b) => ku[a] - ku[b]);
+    for (let s = 0; s < n; s++) {
+      const a = Math.floor((s * M) / n);
+      const z = Math.floor(((s + 1) * M) / n);
+      const ts = tS.slice(a, z).sort((p, q) => p.y - q.y);
+      const ps = pS.slice(a, z).sort((p, q) => kv[p] - kv[q]);
+      for (let j = 0; j < ts.length; j++) {
+        const i = ps[j];
+        out[0][i] = ts[j].x + o.x;
+        out[1][i] = ts[j].y + o.y;
+        out[2][i] = ts[j].r;
+        out[3][i] = ts[j].accent ? 1 : 0;
+      }
+    }
+  }
+
+  /** a dotted ribbon (several strands) around `box`, offset by `o` */
+  private ring(
+    rest: number[],
+    box: Rect,
+    step: number,
+    lim: { w: number; h: number },
+    o: { x: number; y: number },
+    out: [Float32Array, Float32Array, Float32Array, Uint8Array],
+  ) {
+    const cx = box.x + box.w / 2 + o.x;
+    const cy = box.y + box.h / 2 + o.y;
+    const rx = Math.min(lim.w * 0.49, box.w * 0.62 + step * 6);
+    const ry = Math.min(lim.h * 0.47, Math.max(box.h * 0.95, rx * 0.5) + step * 6);
+    const strands = 4;
+    const per = Math.ceil(rest.length / strands) || 1;
+    const ct = Math.cos(-0.2);
+    const st = Math.sin(-0.2);
+    rest.forEach((i, j) => {
+      const sIdx = j % strands;
+      const th = (Math.floor(j / strands) / per) * Math.PI * 2 + sIdx * 0.05;
+      const off = (sIdx - (strands - 1) / 2) * step * (0.9 + 0.6 * Math.sin(th * 2 + 1));
+      const ex = Math.cos(th) * (rx + off);
+      const ey = Math.sin(th) * (ry + off * 0.8);
+      out[0][i] = cx + ex * ct - ey * st;
+      out[1][i] = cy + ex * st + ey * ct;
+      out[2][i] = step * 0.22;
+      out[3][i] = 2;
+    });
+  }
+
+  /** the mini timeline: one particle group per year, built up left to right,
+   *  then the last year zooms up to centre stage */
+  private buildTimeline(spots: Rect[], zoom: Rect, byPri: number[], ku: Float32Array, kv: Float32Array) {
+    const N = this.N;
+    const years = this.o.years;
+    const G = years.length;
+    const DIM = 0.62; // earlier years: smaller dots, so they read lighter
+    const groups: number[][] = Array.from({ length: G }, () => []);
+    byPri.forEach((i, j) => groups[j % G].push(i));
+    // each year formed by its own group, with its surplus as a ribbon around it
+    const F: [Float32Array, Float32Array, Float32Array, Uint8Array] = [
+      new Float32Array(N),
+      new Float32Array(N),
+      new Float32Array(N),
+      new Uint8Array(N),
+    ];
+    const formed: number[][] = [];
+    const rests: number[][] = [];
+    const boxes: Rect[] = [];
+    years.forEach((spec, g) => {
+      const spot = spots[g] ?? spots[spots.length - 1];
+      const Wk = Math.max(8, Math.round(spot.w));
+      const Hk = Math.max(8, Math.round(spot.h));
+      const parts = groups[g];
+      const { pts, box, step } = this.sample(spec, Wk, Hk, parts.length * this.o.fill);
+      const use = pts.length > parts.length ? evenPick(pts, parts.length, 5) : pts;
+      const part = parts.slice(0, use.length);
+      this.strips(use, part, ku, kv, spot, F);
+      const rest = parts.slice(use.length).sort((a, b) => ku[a] - ku[b]);
+      this.ring(rest, box, step, { w: Wk, h: Hk }, spot, F);
+      formed.push(part);
+      rests.push(rest);
+      boxes.push({ x: box.x + spot.x, y: box.y + spot.y, w: box.w, h: box.h });
+    });
+    // a hidden particle waits on one of year k's dots (it bursts out of it next)
+    const hideOn = (list: number[], j: number) => list[j % Math.max(1, list.length)];
+    for (let k = 0; k < G; k++) {
+      const tx = new Float32Array(N);
+      const ty = new Float32Array(N);
+      const tr = new Float32Array(N);
+      const ta = new Uint8Array(N);
+      const sc = new Float32Array(N);
+      for (let g = 0; g < G; g++) {
+        const hide = (list: number[], on: number[]) =>
+          list.forEach((i, j) => {
+            const h = hideOn(on, j * 7 + g);
+            tx[i] = F[0][h];
+            ty[i] = F[1][h];
+            tr[i] = 0;
+          });
+        if (g < k) {
+          for (const i of formed[g]) {
+            tx[i] = F[0][i];
+            ty[i] = F[1][i];
+            tr[i] = F[2][i] * DIM;
+            ta[i] = F[3][i];
+          }
+          hide(rests[g], formed[g]);
+        } else if (g === k) {
+          for (const i of groups[g]) {
+            tx[i] = F[0][i];
+            ty[i] = F[1][i];
+            tr[i] = F[2][i];
+            ta[i] = F[3][i];
+            sc[i] = 0.3;
+          }
+        } else hide(groups[g], formed[k]);
+      }
+      this.tx.push(tx);
+      this.ty.push(ty);
+      this.tr.push(tr);
+      this.tacc.push(ta);
+      this.tsc.push(sc);
+    }
+    // the zoom: the last year, big and centred, from every particle. Its own
+    // dots grow and slide to the matching spots; the rest dissolve into it.
+    const last = G - 1;
+    const Wz = Math.max(8, Math.round(zoom.w));
+    const Hz = Math.max(8, Math.round(zoom.h));
+    const big = this.sample(years[last], Wz, Hz);
+    const pts = big.pts.length > N ? evenPick(big.pts, N, 9) : big.pts;
+    const tx = new Float32Array(N);
+    const ty = new Float32Array(N);
+    const tr = new Float32Array(N);
+    const ta = new Uint8Array(N);
+    const sc = new Float32Array(N).fill(1);
+    const sb = boxes[last];
+    const s = big.box.w / Math.max(1, sb.w);
+    const bcx = big.box.x + big.box.w / 2;
+    const bcy = big.box.y + big.box.h / 2;
+    const scx = sb.x + sb.w / 2;
+    const scy = sb.y + sb.h / 2;
+    const used = new Uint8Array(pts.length);
+    const taken = new Uint8Array(N);
+    const mine = [...formed[last]].sort((a, b) => this.delay[a] - this.delay[b]);
+    for (const i of mine) {
+      const qx = bcx + (F[0][i] - scx) * s;
+      const qy = bcy + (F[1][i] - scy) * s;
+      let best = -1;
+      let bd = Infinity;
+      for (let j = 0; j < pts.length; j++) {
+        if (used[j]) continue;
+        const d = (pts[j].x - qx) ** 2 + (pts[j].y - qy) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = j;
+        }
+      }
+      if (best < 0) break;
+      used[best] = 1;
+      taken[i] = 1;
+      tx[i] = pts[best].x + zoom.x;
+      ty[i] = pts[best].y + zoom.y;
+      tr[i] = pts[best].r;
+      ta[i] = pts[best].accent ? 1 : 0;
+      sc[i] = 0.08;
+    }
+    const left = pts.filter((_, j) => !used[j]);
+    const others = byPri.filter((i) => !taken[i]);
+    const out: [Float32Array, Float32Array, Float32Array, Uint8Array] = [tx, ty, tr, ta];
+    this.strips(left, others.slice(0, left.length), ku, kv, zoom, out);
+    this.ring(
+      others.slice(left.length).sort((a, b) => ku[a] - ku[b]),
+      big.box,
+      big.step,
+      { w: Wz, h: Hz },
+      zoom,
+      out,
+    );
+    this.tx.push(tx);
+    this.ty.push(ty);
+    this.tr.push(tr);
+    this.tacc.push(ta);
+    this.tsc.push(sc);
+  }
+
+  private sample(spec: YearSpec, W: number, H: number, want = this.N * this.o.fill) {
     const c = document.createElement("canvas");
     c.width = W;
     c.height = H;
@@ -478,7 +696,6 @@ export class YearField {
     // ink area → grid step so the count lands near fill * N
     let area = 0;
     for (let i = 3; i < ink.length; i += 4) if (ink[i] > 128 || (acc && acc[i] > 128)) area++;
-    const want = this.N * this.o.fill;
     const step = Math.max(3.2, Math.sqrt(area / want));
     const pts: Target[] = [];
     const sub = [0.2, 0.5, 0.8];
@@ -585,7 +802,7 @@ export class YearField {
       // between years the year blows apart into a wide cloud that travels
       // across the stage to the next spot and condenses there
       if (e2 > 0 && e2 < 1 && k0 !== k1) {
-        const w = Math.pow(Math.sin(Math.PI * e2), 0.7);
+        const w = Math.pow(Math.sin(Math.PI * e2), 0.7) * this.tsc[k1][i];
         x += (this.lx[i] - 0.5) * W * 0.42 * w;
         y += (this.ly[i] - 0.5) * H * 0.42 * w;
         r *= 1 - 0.3 * w;

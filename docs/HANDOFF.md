@@ -334,3 +334,10 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 
 - Each year is one centred column (year over its words). The columns walk left → right like a timeline (2018 at 24%, 2022 at 50%, 2023–24 at 76%); "now" returns to the middle, the present, where the film plays. `LAYOUTS` x is the column centre.
 - The pinned stage has one more step (`STEPS = LAST + 1`, section height 100dvh + 5×80dvh). Scrolling past "now" sets `--film` 0..1: the words fade, the year dots blow apart and settle into the film's frame as a dotted screen with a red play mark (`YearField` `screen` option, measured from `.x-j-film`), then the film fades in over it. `is-film` (and the film not being inert) only from `--film` > 0.97. The old timer (`FILM_MS`) is gone.
+
+## About as a mini timeline, then "now" zooms into the film
+
+- The About stage is a mini timeline: 2018 forms in the far-left column, then 2022 bursts out of it into the next column, then 2023→24, then "now". Earlier years stay on screen with smaller dots (they read lighter). Only the newest year's words show, under its column (`LAYOUTS` in `Journey.tsx`, columns at 14/38/62/86%).
+- One more step: the rest of the timeline dissolves and "now" zooms up to the centre. Its own dots slide to the matching spots of the big "now"; the other particles fill in the rest. The step after that turns it into the film's screen, as before.
+- `yearField.ts` has a timeline mode (the `zoom` option plus `boxes`): `buildTimeline` gives each year its own particle group, and `tsc` sets how far each particle blows apart per step (0 for dots that stay put).
+- Steps: `STEPS = LAST + 2`. The CSS vars are `--zoom` (fades the words) and `--film`. The stage height is `100dvh + 6 * 80dvh`.

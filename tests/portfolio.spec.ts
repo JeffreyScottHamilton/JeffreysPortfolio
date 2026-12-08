@@ -96,7 +96,7 @@ test("Explore: \"now\" rests, then scrolling on turns its dots into the film", a
       const j = document.getElementById("journey")!;
       const top = j.getBoundingClientRect().top + scrollY;
       const R = j.offsetHeight - innerHeight;
-      scrollTo(0, w === "first" ? top : w === "now" ? top + (R * 3) / 4 : top + R);
+      scrollTo(0, w === "first" ? top : w === "now" ? top + (R * 3) / 5 : top + R);
     }, where);
   // the first year: words showing, film tucked away (and not focusable)
   await page.waitForTimeout(800);
