@@ -329,3 +329,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - About 2022 links: YouTube · Jeffrey_Creates and VR videos · JeffreyVR6399.
 - About 2023–24: only Minecraft mods (GitHub removed there; it stays in the contact list, where people look for code).
 - Contact list: GitHub, LinkedIn, email (YouTube icon removed; the channels live in About).
+
+## About placement with a reason; the film is scrolled into, not timed
+
+- Each year is one centred column (year over its words). The columns walk left → right like a timeline (2018 at 24%, 2022 at 50%, 2023–24 at 76%); "now" returns to the middle, the present, where the film plays. `LAYOUTS` x is the column centre.
+- The pinned stage has one more step (`STEPS = LAST + 1`, section height 100dvh + 5×80dvh). Scrolling past "now" sets `--film` 0..1: the words fade, the year dots blow apart and settle into the film's frame as a dotted screen with a red play mark (`YearField` `screen` option, measured from `.x-j-film`), then the film fades in over it. `is-film` (and the film not being inert) only from `--film` > 0.97. The old timer (`FILM_MS`) is gone.

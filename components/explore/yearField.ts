@@ -44,6 +44,9 @@ type Options = {
   /** per year: where on the (full-stage) canvas it sits, px. Without it every
    *  year fills the whole canvas. With it the dots travel between the spots. */
   boxes?: (W: number, H: number) => { x: number; y: number; w: number; h: number }[];
+  /** one more step after the last year: the dots settle into this rect as a
+   *  dotted screen with a play mark (the film then takes its place) */
+  screen?: (W: number, H: number) => { x: number; y: number; w: number; h: number } | null;
 };
 
 const RED = "#e2402b";
@@ -74,7 +77,7 @@ const inOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2,
 export class YearField {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  private o: Required<Omit<Options, "onFrame" | "boxes">> & Pick<Options, "onFrame" | "boxes">;
+  private o: Required<Omit<Options, "onFrame" | "boxes" | "screen">> & Pick<Options, "onFrame" | "boxes" | "screen">;
   private W = 0;
   private H = 0;
   private dpr = 1;
@@ -195,7 +198,7 @@ export class YearField {
   /** b: build progress 0..1, t: chapter position 0..years-1 */
   set(b: number, t: number, immediate = false) {
     this.bT = clamp01(b);
-    this.tT = Math.max(0, Math.min(this.o.years.length - 1, t));
+    this.tT = Math.max(0, Math.min(Math.max(0, this.tx.length - 1), t));
     if (immediate) {
       this.b = this.bT;
       this.t = this.tT;
@@ -351,10 +354,67 @@ export class YearField {
       this.tr.push(tr);
       this.tacc.push(ta);
     }
+    const sc = this.o.screen?.(W, H);
+    if (sc && sc.w > 8 && sc.h > 8) this.pushScreen(sc);
     this.ready = true;
     this.gen++;
     this.drawnB = this.drawnT = -1;
     this.kick();
+  }
+
+  /** targets for the film's screen: a crisp dotted frame, a soft dotted
+   *  fill and a red play mark in the middle */
+  private pushScreen(sc: { x: number; y: number; w: number; h: number }) {
+    const N = this.N;
+    const tx = new Float32Array(N);
+    const ty = new Float32Array(N);
+    const tr = new Float32Array(N);
+    const ta = new Uint8Array(N);
+    const { x, y, w, h } = sc;
+    const per = 2 * (w + h);
+    const nb = Math.min(Math.round(N * 0.3), Math.round(per / 3));
+    const ni = N - nb;
+    const cols = Math.max(2, Math.round(Math.sqrt((ni * w) / h)));
+    const rows = Math.max(2, Math.ceil(ni / cols));
+    const gx = w / cols;
+    const gy = h / rows;
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const tri = Math.min(w, h) * 0.13;
+    // play triangle (pointing right) centred on the screen
+    const inTri = (px: number, py: number) => {
+      const u = (px - (cx - tri * 0.45)) / (tri * 1.3);
+      return u >= 0 && u <= 1 && Math.abs(py - cy) <= tri * (1 - u);
+    };
+    const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => this.delay[a] - this.delay[b]);
+    order.forEach((i, j) => {
+      if (j < nb) {
+        // along the frame
+        let d = (j / nb) * per;
+        let px: number, py: number;
+        if (d < w) [px, py] = [x + d, y];
+        else if ((d -= w) < h) [px, py] = [x + w, y + d];
+        else if ((d -= h) < w) [px, py] = [x + w - d, y + h];
+        else [px, py] = [x, y + h - (d - w)];
+        tx[i] = px;
+        ty[i] = py;
+        tr[i] = 1.25;
+        ta[i] = 0;
+      } else {
+        const q = j - nb;
+        const px = x + ((q % cols) + 0.5) * gx;
+        const py = y + (Math.floor(q / cols) + 0.5) * gy;
+        tx[i] = px;
+        ty[i] = py;
+        const play = inTri(px, py);
+        tr[i] = play ? Math.min(gx, gy) * 0.42 : Math.min(gx, gy) * 0.16;
+        ta[i] = play ? 1 : 0;
+      }
+    });
+    this.tx.push(tx);
+    this.ty.push(ty);
+    this.tr.push(tr);
+    this.tacc.push(ta);
   }
 
   private sample(spec: YearSpec, W: number, H: number) {
@@ -495,7 +555,7 @@ export class YearField {
     if (this.hActive) this.endHandoff();
     const b = this.b;
     const t = this.t;
-    const last = this.o.years.length - 1;
+    const last = this.tx.length - 1;
     const cr = swirl.live ? this.canvas.getBoundingClientRect() : null;
     const sw: [number, number] = [0, 0];
     const k0 = Math.max(0, Math.min(last, Math.floor(t)));

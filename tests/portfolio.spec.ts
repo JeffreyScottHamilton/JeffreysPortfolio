@@ -83,18 +83,20 @@ test("mode switch: dissolve swaps content, persists, and restarts at the top", a
   await expect(page.getByRole("button", { name: "About" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("Explore: resting on \"now\", the words fade and the film takes the stage", async ({ page }) => {
+test("Explore: \"now\" rests, then scrolling on turns its dots into the film", async ({ page }) => {
   await boot(page, "explore");
   const errs = errors(page);
   await page.goto("/");
   await expect(page.locator("#top").getByText("A little of how I got here.")).toBeVisible();
   const journey = page.locator("#journey");
   await expect(journey).toHaveClass(/is-stage/);
-  const to = (where: "now" | "first") =>
+  // stage steps: 2018, 2022, 2023–24, now, film (the last is the section's end)
+  const to = (where: "now" | "first" | "film") =>
     page.evaluate((w) => {
       const j = document.getElementById("journey")!;
-      const r = j.getBoundingClientRect();
-      scrollTo(0, (w === "now" ? r.bottom - innerHeight : r.top) + scrollY);
+      const top = j.getBoundingClientRect().top + scrollY;
+      const R = j.offsetHeight - innerHeight;
+      scrollTo(0, w === "first" ? top : w === "now" ? top + (R * 3) / 4 : top + R);
     }, where);
   // the first year: words showing, film tucked away (and not focusable)
   await page.waitForTimeout(800);
@@ -109,11 +111,13 @@ test("Explore: resting on \"now\", the words fade and the film takes the stage",
   await expect(page.locator('#ch-2022 a[href*="@JeffreyVR6399"]')).toHaveCount(1);
   await expect(page.locator('#journey a[href*="github.com"]')).toHaveCount(0);
   await expect(page.locator('#ch-2024 a[href*="modrinth.com"]')).toHaveCount(1);
-  // "now": after a beat the film takes over
+  // resting on "now" the film stays away, however long you wait
   await to("now");
-  // a real pause on "now" first, then the film
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(2500);
   await expect(journey).not.toHaveClass(/is-film/);
+  await expect(page.locator(".x-j-film")).toHaveAttribute("inert", "");
+  // one more scroll: the dots become the screen and the film appears
+  await to("film");
   await expect(journey).toHaveClass(/is-film/, { timeout: 6000 });
   await expect(page.locator(".x-j-film")).not.toHaveAttribute("inert", "");
   await expect
@@ -137,7 +141,7 @@ test("Explore: the life video loads nothing until play, then streams and plays",
   await page.goto("/");
   const box = page.locator("[data-life-video]");
   await expect(box).toHaveCount(1);
-  // the film takes the stage once "now" has rested (desktop)
+  // the film takes the stage at the end of the pinned scroll (desktop)
   await page.evaluate(() => {
     const r = document.getElementById("journey")!.getBoundingClientRect();
     scrollTo(0, r.bottom - innerHeight + scrollY);

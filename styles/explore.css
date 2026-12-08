@@ -65,7 +65,8 @@
 
 /* ---- pinned stage (desktop / tablet): 4 × 80vh of scrubbed scroll */
 .mode-explore .x-journey.is-stage {
-  height: calc(100dvh + 4 * 80dvh);
+  /* 3 steps between the years + 1 more where "now" becomes the film */
+  height: calc(100dvh + 5 * 80dvh);
 }
 /* one scene: the words up top, the dot year under them; resting on "now"
    both step aside and the film takes the whole stage */
@@ -103,23 +104,20 @@
   inset: 0;
   pointer-events: none;
 }
-/* no headings on the stage: the year and the words carry each chapter */
+/* no headings on the stage: the year and the words carry each chapter.
+   Each chapter is a centred column under its year (--x is the centre) */
 .mode-explore .is-stage .x-chapter {
   position: absolute;
-  left: calc(var(--x) * 1vw);
+  left: calc(var(--x) * 1vw - var(--tw, min(36vw, 540px)) / 2);
+  text-align: center;
   top: calc(var(--y) * 1dvh);
   width: var(--tw, min(36vw, 540px));
   --a: 0;
   opacity: var(--a);
   pointer-events: none;
 }
-.mode-explore .is-stage .x-chapter[data-center] {
-  text-align: center;
-}
-.mode-explore .is-stage .x-chapter[data-center] .rule-accent {
-  margin-inline: auto;
-}
-.mode-explore .is-stage .x-chapter[data-center] .x-chapter-text {
+.mode-explore .is-stage .x-chapter .rule-accent,
+.mode-explore .is-stage .x-chapter .x-chapter-text {
   margin-inline: auto;
 }
 .mode-explore .is-stage .x-chapter-text {
@@ -137,7 +135,7 @@
   padding: 0;
   list-style: none;
 }
-.mode-explore .x-chapter[data-center] .x-j-links {
+.mode-explore .is-stage .x-j-links {
   justify-content: center;
 }
 .mode-explore .x-j-links a {
@@ -162,21 +160,14 @@
   pointer-events: auto;
 }
 
-/* the hand-over to the film: words and year drift back and blur away while
-   the film rises into their place; scrolling back reverses it */
-.mode-explore .is-stage .x-j-canvas,
+/* the hand-over to the film is scrubbed by the scroll (--film 0..1, set in
+   Journey.tsx): the words fade first, the year dots become the film's
+   screen, then the film fades in over that dotted screen */
 .mode-explore .is-stage .x-j-chapters {
-  transition:
-    opacity 0.7s var(--ease-out),
-    transform 0.9s var(--ease-out),
-    filter 0.7s ease;
+  opacity: calc(1 - var(--film, 0) * 2.5);
 }
-.mode-explore .is-film .x-j-canvas,
-.mode-explore .is-film .x-j-chapters {
-  opacity: 0;
-  transform: scale(0.96);
-  filter: blur(6px);
-  pointer-events: none;
+.mode-explore .is-stage .x-j-canvas {
+  opacity: calc(1 - max(0, var(--film, 0) - 0.85) * 6.67);
 }
 .mode-explore .is-film .x-chapter[data-on="1"] {
   pointer-events: none;
@@ -187,19 +178,10 @@
   inset: var(--header-h) var(--gutter) 0;
   display: grid;
   place-items: center;
-  opacity: 0;
-  transform: scale(0.92);
-  filter: blur(8px);
-  transition:
-    opacity 0.8s var(--ease-out) 0.25s,
-    transform 1.1s var(--ease-out) 0.15s,
-    filter 0.8s ease 0.25s;
+  opacity: calc((var(--film, 0) - 0.85) * 6.67);
   pointer-events: none;
 }
 .mode-explore .is-film .x-j-film {
-  opacity: 1;
-  transform: none;
-  filter: none;
   pointer-events: auto;
 }
 .mode-explore .is-stage .x-j-film > * {

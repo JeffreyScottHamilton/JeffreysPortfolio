@@ -76,32 +76,34 @@ function sentences(text: string) {
 }
 
 /**
- * Where things sit for each year on the pinned stage, as % of the screen
- * (top-left corners). Between years the dot year comes apart into loose dots,
- * drifts to its new spot and re-forms as the next year; the words (and their
- * link boxes) travel as dots to theirs.
+ * Where things sit on the pinned stage, as % of the screen: x is the centre of
+ * the year and of the words under it, y the top of each. The placement is the
+ * story: each year is one column, year over its words, and time walks left to
+ * right like a timeline (2018 → 2022 → 2023–24). "Now" comes back to the
+ * middle: the present, where the film then plays. Between years the dot year
+ * comes apart, travels to its new spot and re-forms; the words travel as dots.
  */
 type Spot = readonly [number, number];
-type Layout = { year: Spot; text: Spot; center?: boolean };
+type Layout = { year: Spot; text: Spot };
 const LAYOUTS: { wide: Layout[]; narrow: Layout[] } = {
   wide: [
-    { year: [5, 16], text: [7, 52] },
-    { year: [52, 16], text: [55, 52] },
-    { year: [48, 58], text: [7, 20] },
-    { year: [30, 20], text: [32, 55], center: true },
+    { year: [24, 14], text: [24, 46] },
+    { year: [50, 14], text: [50, 46] },
+    { year: [76, 14], text: [76, 46] },
+    { year: [50, 14], text: [50, 46] },
   ],
   narrow: [
-    { year: [4, 14], text: [6, 42] },
-    { year: [30, 14], text: [32, 42] },
-    { year: [26, 64], text: [6, 22] },
-    { year: [14, 22], text: [19, 52], center: true },
+    { year: [38, 14], text: [38, 40] },
+    { year: [50, 14], text: [50, 40] },
+    { year: [62, 14], text: [62, 40] },
+    { year: [50, 14], text: [50, 40] },
   ],
 };
 const NARROW = "(max-width: 1024px)";
 const pos = (p: Spot): CSSProperties => ({ "--x": p[0], "--y": p[1] }) as CSSProperties;
 
-/** how long "now" rests before the words step aside for the film */
-const FILM_MS = 2400;
+/** scroll steps on the stage: the years, then one more where "now" becomes the film */
+const STEPS = LAST + 1;
 
 /* ------------------------------------------------------------ scrub maths */
 
@@ -110,8 +112,8 @@ const smooth = (v: number) => v * v * (3 - 2 * v);
 
 /** pinned progress 0..1 → chapter position 0..LAST with rests on each year */
 function chapterAt(P: number) {
-  const raw = clamp01(P) * LAST;
-  const k = Math.min(LAST - 1, Math.floor(raw));
+  const raw = clamp01(P) * STEPS;
+  const k = Math.min(STEPS - 1, Math.floor(raw));
   const f = raw - k;
   return k + smooth(clamp01((f - 0.22) / 0.56));
 }
@@ -223,6 +225,7 @@ export default function Journey() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const chapterBox = useRef<HTMLDivElement>(null);
+  const filmBox = useRef<HTMLDivElement>(null);
   const dots = useRef<ChapterDots | null>(null);
   const intro = useRef(introPlaying);
   useEffect(() => {
@@ -233,8 +236,6 @@ export default function Journey() {
   const target = useRef(0);
   const [chap, setChap] = useState(0);
   const [film, setFilm] = useState(false);
-  /** "now" fully formed (not just the nearest chapter) */
-  const [atNow, setAtNow] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const layout = useRef(LAYOUTS.wide);
   useLayoutEffect(() => {
@@ -248,16 +249,6 @@ export default function Journey() {
     return () => mq.removeEventListener("change", apply);
   }, []);
 
-  // resting on "now", the words fade and the film takes the stage
-  useEffect(() => {
-    if (!stage || !atNow) {
-      setFilm(false);
-      return;
-    }
-    const id = window.setTimeout(() => setFilm(true), FILM_MS);
-    return () => clearTimeout(id);
-  }, [stage, atNow]);
-
   // stacked layout on small/short screens and for reduced motion
   useLayoutEffect(() => {
     const mq = window.matchMedia("(max-width: 720px), (max-height: 540px)");
@@ -268,14 +259,18 @@ export default function Journey() {
   }, [reducedMotion]);
 
   const applyText = useCallback((b: number, t: number) => {
-    setAtNow(b > 0.98 && t > LAST - 0.02);
+    // past "now" the scroll turns the dots into the film's screen
+    const f = clamp01(t - LAST);
+    const tc = Math.min(t, LAST);
+    sec.current?.style.setProperty("--film", f.toFixed(4));
+    setFilm(f > 0.97);
     chapters.current.forEach((el, k) => {
       if (!el) return;
-      const a = chapterAlpha(k, b, t, LAST);
+      const a = chapterAlpha(k, b, tc, LAST);
       el.style.setProperty("--a", a.toFixed(4));
       el.dataset.on = a > 0.6 ? "1" : "0";
     });
-    dots.current?.update(b, t);
+    dots.current?.update(b, tc);
   }, []);
 
   /** scroll position at which chapter k rests */
@@ -284,7 +279,7 @@ export default function Journey() {
     if (!st) return null;
     const vh = window.innerHeight;
     const R = st.end - st.start - vh;
-    return Math.round(st.start + vh + (R * k) / LAST);
+    return Math.round(st.start + vh + (R * k) / STEPS);
   };
 
   useEffect(() => {
@@ -310,9 +305,18 @@ export default function Journey() {
           boxes: (W, H) =>
             layout.current.map(({ year: [x, y] }) => {
               const narrowNow = layout.current === LAYOUTS.narrow;
-              const w = narrowNow ? W * 0.7 : Math.min(W * 0.4, 680);
-              return { x: (x / 100) * W, y: (y / 100) * H, w, h: H * (narrowNow ? 0.2 : 0.26) };
+              const w = narrowNow ? W * 0.6 : Math.min(W * 0.3, 560);
+              return { x: (x / 100) * W - w / 2, y: (y / 100) * H, w, h: H * (narrowNow ? 0.2 : 0.26) };
             }),
+          // the step after "now": the dots become the film's screen, exactly where it plays
+          screen: () => {
+            const f = filmBox.current;
+            const v = f?.querySelector("video, .x-j-film-view, .photo-wave-view") ?? f?.firstElementChild;
+            if (!v || !cv) return null;
+            const a = v.getBoundingClientRect();
+            const c = cv.getBoundingClientRect();
+            return { x: a.left - c.left, y: a.top - c.top, w: a.width, h: a.height };
+          },
         });
     } catch {
       field = null;
@@ -380,11 +384,11 @@ export default function Journey() {
             const down = self.direction > 0;
             return down ? (s > vh * 0.06 ? vh / total : 0) : s > vh * 0.94 ? vh / total : 0;
           }
-          const raw = clamp01((s - vh) / R) * LAST;
+          const raw = clamp01((s - vh) / R) * STEPS;
           const k0 = Math.floor(raw);
           const f = raw - k0;
           const k = self.direction > 0 ? (f > 0.06 ? k0 + 1 : k0) : f < 0.94 ? k0 : k0 + 1;
-          return (vh + (R * Math.min(LAST, k)) / LAST) / total;
+          return (vh + (R * Math.min(STEPS, k)) / STEPS) / total;
         },
         ...SNAP_FEEL,
       },
@@ -498,7 +502,6 @@ export default function Journey() {
                 id={c.id}
                 className="x-chapter"
                 style={stage ? pos(L[i].text) : undefined}
-                data-center={stage && L[i].center ? "" : undefined}
                 ref={(node) => {
                   chapters.current[i] = node;
                 }}
@@ -522,8 +525,8 @@ export default function Journey() {
         </div>
 
 
-        {/* "now" becomes the film: the words step aside and only it remains */}
-        <div className="x-j-film" inert={stage && !film}>
+        {/* scrolling on from "now", the dots become this screen and the film appears in it */}
+        <div className="x-j-film" ref={filmBox} inert={stage && !film}>
           {lifeVideo.status === "ready" ? (
             <LifeVideo video={lifeVideo} />
           ) : (
