@@ -46,7 +46,7 @@ const CHAPTERS = [
   },
   {
     id: "ch-2024",
-    year: { text: "2023", after: "24" },
+    year: { text: "2024" },
     lines: ["New place."],
     asideFrom: 0,
     links: [
@@ -81,8 +81,8 @@ function sentences(text: string) {
  * story: a mini timeline. Each year takes the next column left to right
  * (2018 → 2022 → 2023–24 → now) and the earlier ones stay, lighter, so you
  * see the whole path build. The words under the newest year are the ones you
- * read. Then the rest of the timeline dissolves and "now" zooms up to the
- * centre, where it turns into the film.
+ * read. Under "now" there are no words but the film, small; scrolling on,
+ * every dot pours into it and it grows to fill the stage.
  */
 type Spot = readonly [number, number];
 type Layout = { year: Spot; text: Spot };
@@ -94,8 +94,14 @@ const LAYOUTS: { wide: Layout[]; narrow: Layout[] } = {
 const NARROW = "(max-width: 1024px)";
 const pos = (p: Spot): CSSProperties => ({ "--x": p[0], "--y": p[1] }) as CSSProperties;
 
-/** scroll steps on the stage: the years, "now" zooms to the centre, then it becomes the film */
-const STEPS = LAST + 2;
+/** scroll steps on the stage: the years, then one more where the film grows to fill it */
+const STEPS = LAST + 1;
+/** the film's small spot under "now", px on a W×H stage */
+const smallFilm = (L: Layout[], W: number, H: number) => {
+  const [x, y] = L[LAST].text;
+  const w = W * 0.22;
+  return { x: (x / 100) * W - w / 2, y: (y / 100) * H, w, h: (w * 9) / 16 };
+};
 
 /* ------------------------------------------------------------ scrub maths */
 
@@ -251,14 +257,15 @@ export default function Journey() {
   }, [reducedMotion]);
 
   const applyText = useCallback((b: number, t: number) => {
-    // past "now": the timeline dissolves and "now" zooms to the centre,
-    // then the scroll turns those dots into the film's screen
-    const z = clamp01(t - LAST);
-    const f = clamp01(t - LAST - 1);
+    // past "now" every dot pours into the film and it grows to fill the stage
+    const f = clamp01(t - LAST);
     const tc = Math.min(t, LAST);
-    sec.current?.style.setProperty("--zoom", z.toFixed(4));
-    sec.current?.style.setProperty("--film", f.toFixed(4));
-    setFilm(f > 0.97);
+    const st = sec.current?.style;
+    st?.setProperty("--film", f.toFixed(4));
+    st?.setProperty("--grow", smooth(f).toFixed(4));
+    const now = chapterAlpha(LAST, b, tc, LAST);
+    st?.setProperty("--now", now.toFixed(4));
+    setFilm(now > 0.6);
     chapters.current.forEach((el, k) => {
       if (!el) return;
       const a = chapterAlpha(k, b, tc, LAST);
@@ -303,21 +310,8 @@ export default function Journey() {
               const h = Math.min(H * 0.15, w * 0.5);
               return { x: (x / 100) * W - w / 2, y: (y / 100) * H, w, h };
             }),
-          // then "now" big in the middle
-          zoom: (W, H) => {
-            const w = Math.min(W * 0.66, 980);
-            const h = Math.min(H * 0.42, w * 0.5);
-            return { x: (W - w) / 2, y: (H - h) / 2 + H * 0.02, w, h };
-          },
-          // the step after "now": the dots become the film's screen, exactly where it plays
-          screen: () => {
-            const f = filmBox.current;
-            const v = f?.querySelector("video, .x-j-film-view, .photo-wave-view") ?? f?.firstElementChild;
-            if (!v || !cv) return null;
-            const a = v.getBoundingClientRect();
-            const c = cv.getBoundingClientRect();
-            return { x: a.left - c.left, y: a.top - c.top, w: a.width, h: a.height };
-          },
+          // past "now": every dot pours into the film's small spot
+          sink: (W, H) => smallFilm(layout.current, W, H),
         });
     } catch {
       field = null;
@@ -512,7 +506,8 @@ export default function Journey() {
                 {stage ? <p className="sr-only">{j.year}</p> : <MiniYear spec={c.year} label={j.year} />}
                 <span className="rule-accent" aria-hidden="true" />
                 <ChapterHeading id={`${c.id}-h`} lines={c.lines} hidden={stage} />
-                <p className="x-chapter-text">{main.join(" ")}</p>
+                {/* on the stage the film stands under "now" in place of its words */}
+                <p className={stage && i === LAST ? "sr-only" : "x-chapter-text"}>{main.join(" ")}</p>
                 {aside.length ? (
                   <>
                     <span className="x-rule-sm" aria-hidden="true" />
@@ -526,8 +521,13 @@ export default function Journey() {
         </div>
 
 
-        {/* scrolling on from "now", the dots become this screen and the film appears in it */}
-        <div className="x-j-film" ref={filmBox} inert={stage && !film}>
+        {/* small under "now"; scrolling on, the dots pour into it and it fills the stage */}
+        <div
+          className="x-j-film"
+          ref={filmBox}
+          inert={stage && !film}
+          style={stage ? ({ "--fx": L[LAST].text[0], "--fy": L[LAST].text[1] } as CSSProperties) : undefined}
+        >
           {lifeVideo.status === "ready" ? (
             <LifeVideo video={lifeVideo} />
           ) : (

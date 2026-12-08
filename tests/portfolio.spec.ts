@@ -90,13 +90,13 @@ test("Explore: \"now\" rests, then scrolling on turns its dots into the film", a
   await expect(page.locator("#top").getByText("A little of how I got here.")).toBeVisible();
   const journey = page.locator("#journey");
   await expect(journey).toHaveClass(/is-stage/);
-  // stage steps: 2018, 2022, 2023–24, now, film (the last is the section's end)
+  // stage steps: 2018, 2022, 2024, now, film (the last is the section's end)
   const to = (where: "now" | "first" | "film") =>
     page.evaluate((w) => {
       const j = document.getElementById("journey")!;
       const top = j.getBoundingClientRect().top + scrollY;
       const R = j.offsetHeight - innerHeight;
-      scrollTo(0, w === "first" ? top : w === "now" ? top + (R * 3) / 5 : top + R);
+      scrollTo(0, w === "first" ? top : w === "now" ? top + (R * 3) / 4 : top + R);
     }, where);
   // the first year: words showing, film tucked away (and not focusable)
   await page.waitForTimeout(800);
@@ -111,14 +111,16 @@ test("Explore: \"now\" rests, then scrolling on turns its dots into the film", a
   await expect(page.locator('#ch-2022 a[href*="@JeffreyVR6399"]')).toHaveCount(1);
   await expect(page.locator('#journey a[href*="github.com"]')).toHaveCount(0);
   await expect(page.locator('#ch-2024 a[href*="modrinth.com"]')).toHaveCount(1);
-  // resting on "now" the film stays away, however long you wait
+  // resting on "now": the film shows small under it, in place of the words, and can be played
   await to("now");
-  await page.waitForTimeout(2500);
-  await expect(journey).not.toHaveClass(/is-film/);
-  await expect(page.locator(".x-j-film")).toHaveAttribute("inert", "");
-  // one more scroll: the dots become the screen and the film appears
-  await to("film");
   await expect(journey).toHaveClass(/is-film/, { timeout: 6000 });
+  await expect(page.locator(".x-j-film")).not.toHaveAttribute("inert", "");
+  const filmW = () => page.locator(".x-j-film > *").evaluate((e) => e.getBoundingClientRect().width / innerWidth);
+  await expect.poll(filmW).toBeLessThan(0.4);
+  // one more scroll: the dots pour into it and it grows to fill the stage
+  await to("film");
+  await expect.poll(filmW).toBeGreaterThan(0.6);
+  await expect(journey).toHaveClass(/is-film/);
   await expect(page.locator(".x-j-film")).not.toHaveAttribute("inert", "");
   await expect
     .poll(() => page.locator(".x-j-chapters").evaluate((e) => +getComputedStyle(e).opacity))

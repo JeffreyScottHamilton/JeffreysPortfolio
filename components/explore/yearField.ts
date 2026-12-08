@@ -49,9 +49,9 @@ type Options = {
   screen?: (W: number, H: number) => { x: number; y: number; w: number; h: number } | null;
   /** timeline mode: the years build up side by side in their `boxes` (each
    *  new year bursts out of the one before, earlier ones stay, lighter), then
-   *  one more step where the last year zooms up into this rect, centre stage,
-   *  while the others dissolve into it */
-  zoom?: (W: number, H: number) => Rect | null;
+   *  one more step where every dot pours into this rect (the film, which
+   *  sits above the canvas and swallows them as it grows) */
+  sink?: (W: number, H: number) => Rect | null;
 };
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -93,7 +93,7 @@ const inOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2,
 export class YearField {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  private o: Required<Omit<Options, "onFrame" | "boxes" | "screen" | "zoom">> & Pick<Options, "onFrame" | "boxes" | "screen" | "zoom">;
+  private o: Required<Omit<Options, "onFrame" | "boxes" | "screen" | "sink">> & Pick<Options, "onFrame" | "boxes" | "screen" | "sink">;
   private W = 0;
   private H = 0;
   private dpr = 1;
@@ -289,8 +289,8 @@ export class YearField {
     this.tacc = [];
     this.tsc = [];
     const spots = this.o.boxes?.(W, H);
-    const zoom = spots ? this.o.zoom?.(W, H) : null;
-    if (spots && zoom) this.buildTimeline(spots, zoom, byPri, ku, kv);
+    const sink = spots ? this.o.sink?.(W, H) : null;
+    if (spots && sink) this.buildTimeline(spots, sink, byPri, ku, kv);
     else for (const [k, spec] of this.o.years.entries()) {
       const spot = spots?.[k] ?? { x: 0, y: 0, w: W, h: H };
       const Wk = Math.max(8, Math.round(spot.w));
@@ -500,8 +500,8 @@ export class YearField {
   }
 
   /** the mini timeline: one particle group per year, built up left to right,
-   *  then the last year zooms up to centre stage */
-  private buildTimeline(spots: Rect[], zoom: Rect, byPri: number[], ku: Float32Array, kv: Float32Array) {
+   *  then every dot pours into `sink` */
+  private buildTimeline(spots: Rect[], sink: Rect, byPri: number[], ku: Float32Array, kv: Float32Array) {
     const N = this.N;
     const years = this.o.years;
     const G = years.length;
@@ -517,7 +517,6 @@ export class YearField {
     ];
     const formed: number[][] = [];
     const rests: number[][] = [];
-    const boxes: Rect[] = [];
     years.forEach((spec, g) => {
       const spot = spots[g] ?? spots[spots.length - 1];
       const Wk = Math.max(8, Math.round(spot.w));
@@ -531,7 +530,6 @@ export class YearField {
       this.ring(rest, box, step, { w: Wk, h: Hk }, spot, F);
       formed.push(part);
       rests.push(rest);
-      boxes.push({ x: box.x + spot.x, y: box.y + spot.y, w: box.w, h: box.h });
     });
     // a hidden particle waits on one of year k's dots (it bursts out of it next)
     const hideOn = (list: number[], j: number) => list[j % Math.max(1, list.length)];
@@ -573,61 +571,19 @@ export class YearField {
       this.tacc.push(ta);
       this.tsc.push(sc);
     }
-    // the zoom: the last year, big and centred, from every particle. Its own
-    // dots grow and slide to the matching spots; the rest dissolve into it.
-    const last = G - 1;
-    const Wz = Math.max(8, Math.round(zoom.w));
-    const Hz = Math.max(8, Math.round(zoom.h));
-    const big = this.sample(years[last], Wz, Hz);
-    const pts = big.pts.length > N ? evenPick(big.pts, N, 9) : big.pts;
+    // the sink: every dot flies into the film's rect (staggered, so it pours)
     const tx = new Float32Array(N);
     const ty = new Float32Array(N);
     const tr = new Float32Array(N);
     const ta = new Uint8Array(N);
-    const sc = new Float32Array(N).fill(1);
-    const sb = boxes[last];
-    const s = big.box.w / Math.max(1, sb.w);
-    const bcx = big.box.x + big.box.w / 2;
-    const bcy = big.box.y + big.box.h / 2;
-    const scx = sb.x + sb.w / 2;
-    const scy = sb.y + sb.h / 2;
-    const used = new Uint8Array(pts.length);
-    const taken = new Uint8Array(N);
-    const mine = [...formed[last]].sort((a, b) => this.delay[a] - this.delay[b]);
-    for (const i of mine) {
-      const qx = bcx + (F[0][i] - scx) * s;
-      const qy = bcy + (F[1][i] - scy) * s;
-      let best = -1;
-      let bd = Infinity;
-      for (let j = 0; j < pts.length; j++) {
-        if (used[j]) continue;
-        const d = (pts[j].x - qx) ** 2 + (pts[j].y - qy) ** 2;
-        if (d < bd) {
-          bd = d;
-          best = j;
-        }
-      }
-      if (best < 0) break;
-      used[best] = 1;
-      taken[i] = 1;
-      tx[i] = pts[best].x + zoom.x;
-      ty[i] = pts[best].y + zoom.y;
-      tr[i] = pts[best].r;
-      ta[i] = pts[best].accent ? 1 : 0;
-      sc[i] = 0.08;
+    const sc = new Float32Array(N).fill(0.45);
+    const r = rng(41);
+    for (let i = 0; i < N; i++) {
+      // the inner side of the rect: the film grows toward the centre, so that part stays covered
+      tx[i] = sink.x + sink.w * (0.1 + 0.5 * r());
+      ty[i] = sink.y + sink.h * (0.15 + 0.7 * r());
+      tr[i] = 0.9;
     }
-    const left = pts.filter((_, j) => !used[j]);
-    const others = byPri.filter((i) => !taken[i]);
-    const out: [Float32Array, Float32Array, Float32Array, Uint8Array] = [tx, ty, tr, ta];
-    this.strips(left, others.slice(0, left.length), ku, kv, zoom, out);
-    this.ring(
-      others.slice(left.length).sort((a, b) => ku[a] - ku[b]),
-      big.box,
-      big.step,
-      { w: Wz, h: Hz },
-      zoom,
-      out,
-    );
     this.tx.push(tx);
     this.ty.push(ty);
     this.tr.push(tr);

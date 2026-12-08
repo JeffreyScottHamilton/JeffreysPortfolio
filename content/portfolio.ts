@@ -272,7 +272,7 @@ export const journey = [
     text: "YouTube videos, Blender, little games, and learning to finish them.",
   },
   {
-    year: "2023—24",
+    year: "2024",
     title: "New place. New people.",
     text: "Provo, karate, high school. Minecraft mods and SmartChat taught me to work with AI.",
   },

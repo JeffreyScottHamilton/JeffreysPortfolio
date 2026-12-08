@@ -342,3 +342,8 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - `yearField.ts` has a timeline mode (the `zoom` option plus `boxes`): `buildTimeline` gives each year its own particle group, and `tsc` sets how far each particle blows apart per step (0 for dots that stay put).
 - Steps: `STEPS = LAST + 2`. The CSS vars are `--zoom` (fades the words) and `--film`. The stage height is `100dvh + 6 * 80dvh`.
 - The words stay too. Earlier chapters remain under their years at `PAST` opacity (0.38, in `chapterDots.ts`), and their links stay clickable. The next chapter's dots fly out of the current words, which dim as they go. All the words fade together on the zoom.
+
+## "now" is the film (small), then it grows
+- Under "now" there are no words on the stage (they stay for screen readers): the film sits there small, 22vw wide, and can be played right away.
+- One more scroll step (`STEPS = LAST + 1`, stage height `100dvh + 5*80dvh`): every dot pours into the film's small spot (`sink` in `yearField.ts`, aimed at its inner side so the growing film keeps covering it), the canvas fades, and the film grows to fill the stage (`--grow`, CSS-interpolated left/top/width in `explore.css`). The caption fades in near the end.
+- The middle year now reads "2024" (was 2023–24).

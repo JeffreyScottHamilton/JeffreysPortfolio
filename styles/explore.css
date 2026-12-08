@@ -65,8 +65,8 @@
 
 /* ---- pinned stage (desktop / tablet): scrubbed scroll */
 .mode-explore .x-journey.is-stage {
-  /* 3 steps between the years, 1 where "now" zooms to the centre, 1 where it becomes the film */
-  height: calc(100dvh + 6 * 80dvh);
+  /* 3 steps between the years, 1 where the film grows to fill the stage */
+  height: calc(100dvh + 5 * 80dvh);
 }
 /* one scene: the words up top, the dot year under them; resting on "now"
    both step aside and the film takes the whole stage */
@@ -160,14 +160,15 @@
   pointer-events: auto;
 }
 
-/* the hand-over to the film is scrubbed by the scroll (--film 0..1, set in
-   Journey.tsx): the words fade first, the year dots become the film's
-   screen, then the film fades in over that dotted screen */
+/* the hand-over to the film is scrubbed by the scroll (Journey.tsx sets
+   --now, the "now" chapter's alpha, and --film/--grow 0..1 past it): the
+   film sits small under "now" in place of its words, then every dot pours
+   into it while it grows to fill the stage */
 .mode-explore .is-stage .x-j-chapters {
-  opacity: calc(1 - var(--zoom, 0) * 2.5);
+  opacity: calc(1 - var(--film, 0) * 2.5);
 }
 .mode-explore .is-stage .x-j-canvas {
-  opacity: calc(1 - max(0, var(--film, 0) - 0.85) * 6.67);
+  opacity: calc(1 - max(0, var(--film, 0) - 0.6) * 3);
 }
 .mode-explore .is-film .x-chapter[data-on="1"] {
   pointer-events: none;
@@ -175,17 +176,24 @@
 .mode-explore .is-stage .x-j-film {
   position: absolute;
   z-index: 4;
-  inset: var(--header-h) var(--gutter) 0;
-  display: grid;
-  place-items: center;
-  opacity: calc((var(--film, 0) - 0.85) * 6.67);
+  inset: 0;
+  opacity: var(--now, 0);
   pointer-events: none;
+  --g: var(--grow, 0);
+  --sw: 22vw;
+  --bw: min(100vw - 2 * var(--gutter), (100dvh - var(--header-h) - 120px) * 16 / 9, 1200px);
 }
 .mode-explore .is-film .x-j-film {
   pointer-events: auto;
 }
 .mode-explore .is-stage .x-j-film > * {
-  width: min(100%, (100dvh - var(--header-h) - 120px) * 16 / 9, 1200px);
+  position: absolute;
+  width: calc(var(--sw) + (var(--bw) - var(--sw)) * var(--g));
+  left: calc((var(--fx) * 1vw - var(--sw) / 2) * (1 - var(--g)) + (50vw - var(--bw) / 2) * var(--g));
+  top: calc(var(--fy) * 1vh * (1 - var(--g)) + (var(--header-h) + (100dvh - var(--header-h) - var(--bw) * 9 / 16) / 2 - 24px) * var(--g));
+}
+.mode-explore .is-stage .x-j-film figcaption {
+  opacity: calc((var(--g) - 0.7) * 3.3);
 }
 .mode-explore .x-j-film .photo-wave.is-film {
   max-width: none;
