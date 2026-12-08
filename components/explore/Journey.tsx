@@ -496,7 +496,11 @@ export default function Journey() {
                 key={c.id}
                 id={c.id}
                 className="x-chapter"
-                style={stage ? pos(L[i].text) : undefined}
+                style={
+                  stage
+                    ? ({ ...pos(L[i].text), "--nx": L[LAST].text[0], "--d": Math.max(0, LAST - 1 - i) * 0.12 } as CSSProperties)
+                    : undefined
+                }
                 ref={(node) => {
                   chapters.current[i] = node;
                 }}

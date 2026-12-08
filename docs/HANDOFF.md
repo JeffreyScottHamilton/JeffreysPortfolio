@@ -348,3 +348,4 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - One more scroll step (`STEPS = LAST + 1`, stage height `100dvh + 5*80dvh`): every dot pours into the film's small spot (`sink` in `yearField.ts`, aimed at its inner side so the growing film keeps covering it), the canvas fades, and the film grows to fill the stage (`--grow`, CSS-interpolated left/top/width in `explore.css`). The caption fades in near the end.
 - The middle year now reads "2024" (was 2023–24).
 - Each year's ribbon has its own frame (`RING_SHAPES` in `yearField.ts`, a superellipse per year): 2018 tilted oval, 2022 rounded box, 2024 oval leaning the other way, "now" a squircle.
+- Past "now", the earlier words don't just fade: each column slides right into the growing film and shrinks as it goes, the nearest year first (`--out`/`--d`/`--nx` on `.x-chapter` in `explore.css`).

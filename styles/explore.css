@@ -113,7 +113,12 @@
   top: calc(var(--y) * 1dvh);
   width: var(--tw, 22vw);
   --a: 0;
-  opacity: var(--a);
+  /* past "now" (--film 0..1) each column slides right into the film and is
+     swallowed, the nearest first (--d, its delay, is set in Journey.tsx) */
+  --out: clamp(0, (var(--film, 0) - var(--d, 0)) / 0.45, 1);
+  opacity: calc(var(--a) * (1 - var(--out)));
+  transform: translateX(calc((var(--nx, 86) - var(--x)) * 1vw * var(--out) * var(--out)))
+    scale(calc(1 - 0.35 * var(--out)));
   pointer-events: none;
 }
 .mode-explore .is-stage .x-chapter .rule-accent,
@@ -165,7 +170,7 @@
    film sits small under "now" in place of its words, then every dot pours
    into it while it grows to fill the stage */
 .mode-explore .is-stage .x-j-chapters {
-  opacity: calc(1 - var(--film, 0) * 2.5);
+  opacity: calc(1 - max(0, var(--film, 0) - 0.85) * 6.67);
 }
 .mode-explore .is-stage .x-j-canvas {
   opacity: calc(1 - max(0, var(--film, 0) - 0.6) * 3);
