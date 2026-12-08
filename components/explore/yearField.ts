@@ -90,6 +90,15 @@ const smooth01 = (v: number) => {
 };
 const inOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 
+/** the ribbon around each year in the mini timeline: a different frame each time */
+type RingShape = { e: number; tilt: number; rx: number; ry: number; wave: number };
+const RING_SHAPES: RingShape[] = [
+  { e: 2, tilt: -0.2, rx: 0.62, ry: 0.95, wave: 2 }, // 2018: tilted oval
+  { e: 6, tilt: 0.05, rx: 0.7, ry: 1.25, wave: 3 }, // 2022: rounded box
+  { e: 2, tilt: 0.24, rx: 0.64, ry: 1.05, wave: 5 }, // 2024: oval leaning the other way, looser
+  { e: 3.4, tilt: -0.07, rx: 0.7, ry: 1.3, wave: 2 }, // now: squircle
+];
+
 export class YearField {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -477,21 +486,24 @@ export class YearField {
     lim: { w: number; h: number },
     o: { x: number; y: number },
     out: [Float32Array, Float32Array, Float32Array, Uint8Array],
+    shape: RingShape = RING_SHAPES[0],
   ) {
     const cx = box.x + box.w / 2 + o.x;
     const cy = box.y + box.h / 2 + o.y;
-    const rx = Math.min(lim.w * 0.49, box.w * 0.62 + step * 6);
-    const ry = Math.min(lim.h * 0.47, Math.max(box.h * 0.95, rx * 0.5) + step * 6);
+    const rx = Math.min(lim.w * 0.49, box.w * shape.rx + step * 6);
+    const ry = Math.min(lim.h * 0.47, Math.max(box.h * shape.ry, rx * 0.5 * shape.ry) + step * 6);
     const strands = 4;
     const per = Math.ceil(rest.length / strands) || 1;
-    const ct = Math.cos(-0.2);
-    const st = Math.sin(-0.2);
+    const ct = Math.cos(shape.tilt);
+    const st = Math.sin(shape.tilt);
+    // superellipse: e = 2 is an oval, higher squares it off into a rounded box
+    const se = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 2 / shape.e);
     rest.forEach((i, j) => {
       const sIdx = j % strands;
       const th = (Math.floor(j / strands) / per) * Math.PI * 2 + sIdx * 0.05;
-      const off = (sIdx - (strands - 1) / 2) * step * (0.9 + 0.6 * Math.sin(th * 2 + 1));
-      const ex = Math.cos(th) * (rx + off);
-      const ey = Math.sin(th) * (ry + off * 0.8);
+      const off = (sIdx - (strands - 1) / 2) * step * (0.9 + 0.6 * Math.sin(th * shape.wave + 1));
+      const ex = se(Math.cos(th)) * (rx + off);
+      const ey = se(Math.sin(th)) * (ry + off * 0.8);
       out[0][i] = cx + ex * ct - ey * st;
       out[1][i] = cy + ex * st + ey * ct;
       out[2][i] = step * 0.22;
@@ -527,7 +539,7 @@ export class YearField {
       const part = parts.slice(0, use.length);
       this.strips(use, part, ku, kv, spot, F);
       const rest = parts.slice(use.length).sort((a, b) => ku[a] - ku[b]);
-      this.ring(rest, box, step, { w: Wk, h: Hk }, spot, F);
+      this.ring(rest, box, step, { w: Wk, h: Hk }, spot, F, RING_SHAPES[g % RING_SHAPES.length]);
       formed.push(part);
       rests.push(rest);
     });
