@@ -102,6 +102,12 @@ test("Explore: resting on \"now\", the words fade and the film takes the stage",
   await page.waitForTimeout(1500);
   await expect(journey).not.toHaveClass(/is-film/);
   await expect(page.locator(".x-j-film")).toHaveAttribute("inert", "");
+  // its photos are dealt into its spot; no stage headings, only sr-only ones
+  const snaps = page.locator('.x-j-snaps[data-on="1"] img');
+  expect(await snaps.count()).toBeGreaterThanOrEqual(1);
+  expect(await snaps.count()).toBeLessThanOrEqual(3);
+  await expect.poll(() => snaps.first().evaluate((e) => +getComputedStyle(e).opacity)).toBe(1);
+  await expect(page.locator("#journey .x-chapter-title")).toHaveCount(0);
   // "now": after a beat the film takes over
   await to("now");
   await expect(journey).toHaveClass(/is-film/, { timeout: 5000 });
@@ -113,7 +119,6 @@ test("Explore: resting on \"now\", the words fade and the film takes the stage",
   // back up: the words return
   await to("first");
   await expect(journey).not.toHaveClass(/is-film/, { timeout: 5000 });
-  await expect(page.locator("img[src*='/media/IMG_']")).toHaveCount(0);
   expect(errs).toEqual([]);
 });
 

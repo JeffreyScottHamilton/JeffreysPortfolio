@@ -311,3 +311,9 @@ Clicking Work or About now turns everything on screen into dots: the text and th
 - Stacked/phone: the film sits after the last chapter.
 - Contact: on stage the arrival forms from loose dots (the last chapter text is already gone); the head still builds from the film's poster when there is one.
 - Test: "resting on now, the words fade and the film takes the stage".
+
+## About: each year has its own composition (no stage headings)
+- `LAYOUTS` in `components/explore/Journey.tsx` (wide / narrow ≤1024px) sets, per year, where the dot year, the words and the photo cluster sit (% of the screen).
+- The dot year glides between spots with the scroll (inline translate in `applyText`); the words' dots fly to the new spot (ChapterDots); 2–3 overlapped photos per year (`journeyPhotos` in `content/media.ts`, stand-ins) deal in once the year is built.
+- Chapter headings are sr-only on the stage; the stacked (phone) layout keeps them and shows the photos under each chapter.
+- "now" has no photos; it still hands off to the film.

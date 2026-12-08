@@ -1,5 +1,6 @@
 "use client";
 import {
+  type CSSProperties,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -10,7 +11,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { GLYPHS, usePortfolio } from "@/components/shared/context";
 import { journey } from "@/content/portfolio";
-import { lifeVideo } from "@/content/media";
+import { journeyPhotos, lifeVideo, type Snap } from "@/content/media";
 import LifeVideo from "./LifeVideo";
 import { AccentLines } from "./parts";
 import { ChapterDots, chapterAlpha } from "./chapterDots";
@@ -65,6 +66,30 @@ function sentences(text: string) {
   return text.match(/[^.!?]+[.!?]+/g)?.map((s) => s.trim()) ?? [text];
 }
 
+/**
+ * Where things sit for each year on the pinned stage, as % of the screen
+ * (top-left corners). Between years the dot year glides with the scroll,
+ * the text's dots fly to the new spot and the photos re-deal there.
+ */
+type Spot = readonly [number, number];
+type Layout = { year: Spot; text: Spot; photos: Spot | null; center?: boolean };
+const LAYOUTS: { wide: Layout[]; narrow: Layout[] } = {
+  wide: [
+    { year: [4, 15], text: [6, 50], photos: [55, 19] },
+    { year: [53, 15], text: [57, 50], photos: [7, 20] },
+    { year: [30, 60], text: [6, 19], photos: [58, 15] },
+    { year: [30, 20], text: [33, 55], photos: null, center: true },
+  ],
+  narrow: [
+    { year: [4, 13], text: [6, 37], photos: [40, 55] },
+    { year: [30, 13], text: [32, 37], photos: [6, 55] },
+    { year: [26, 70], text: [6, 15], photos: [44, 32] },
+    { year: [14, 22], text: [20, 50], photos: null, center: true },
+  ],
+};
+const NARROW = "(max-width: 1024px)";
+const pos = (p: Spot): CSSProperties => ({ "--x": p[0], "--y": p[1] }) as CSSProperties;
+
 /** how long "now" rests before the words step aside for the film */
 const FILM_MS = 1100;
 
@@ -83,7 +108,14 @@ function chapterAt(P: number) {
 
 /* ------------------------------------------------------------ text pieces */
 
-function ChapterHeading({ id, lines }: { id: string; lines: readonly string[] }) {
+function ChapterHeading({ id, lines, hidden }: { id: string; lines: readonly string[]; hidden?: boolean }) {
+  // on the stage the year and the words carry it: the heading is for readers only
+  if (hidden)
+    return (
+      <h3 id={id} className="sr-only">
+        {lines.join(" ")}
+      </h3>
+    );
   return (
     <h3 id={id} className="x-chapter-title">
       <span className="sr-only">{lines.join(" ")}</span>
@@ -91,6 +123,18 @@ function ChapterHeading({ id, lines }: { id: string; lines: readonly string[] })
         <AccentLines lines={[...lines]} />
       </span>
     </h3>
+  );
+}
+
+/** A couple of overlapped photos for one year. */
+function Snaps({ photos, on, style }: { photos: readonly Snap[]; on?: boolean; style?: CSSProperties }) {
+  if (!photos.length) return null;
+  return (
+    <div className="x-j-snaps" data-on={on === undefined ? undefined : on ? "1" : "0"} style={style}>
+      {photos.map((p) => (
+        <img key={p.src} src={p.src} alt={p.alt} loading="lazy" decoding="async" draggable={false} />
+      ))}
+    </div>
   );
 }
 
@@ -168,6 +212,19 @@ export default function Journey() {
   const target = useRef(0);
   const [chap, setChap] = useState(0);
   const [film, setFilm] = useState(false);
+  const yearBox = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  const layout = useRef(LAYOUTS.wide);
+  useLayoutEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const apply = () => {
+      setNarrow(mq.matches);
+      layout.current = mq.matches ? LAYOUTS.narrow : LAYOUTS.wide;
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
 
   // resting on "now", the words fade and the film takes the stage
   useEffect(() => {
@@ -189,6 +246,16 @@ export default function Journey() {
   }, [reducedMotion]);
 
   const applyText = useCallback((b: number, t: number) => {
+    // the dot year glides between its spots with the scroll
+    const L = layout.current;
+    const k = Math.max(0, Math.min(LAST - 1, Math.floor(t)));
+    const f = smooth(clamp01(t - k));
+    const [x0, y0] = L[k].year;
+    const [x1, y1] = L[Math.min(LAST, k + 1)].year;
+    const yb = yearBox.current;
+    if (yb) yb.style.transform = `translate(${(x0 + (x1 - x0) * f).toFixed(3)}vw, ${(y0 + (y1 - y0) * f).toFixed(3)}dvh)`;
+    const el = sec.current;
+    if (el) el.dataset.built = b > 0.7 ? "1" : "0";
     chapters.current.forEach((el, k) => {
       if (!el) return;
       const a = chapterAlpha(k, b, t, LAST);
@@ -377,6 +444,8 @@ export default function Journey() {
     if (y !== null) window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
   };
 
+  const L = narrow ? LAYOUTS.narrow : LAYOUTS.wide;
+
   return (
     <section
       id="journey"
@@ -391,7 +460,7 @@ export default function Journey() {
       {stage ? <canvas ref={overlay} className="x-handoff" aria-hidden="true" /> : null}
       <div className="x-j-stage">
         {stage ? (
-          <div className="x-j-year" aria-hidden="true">
+          <div className="x-j-year" ref={yearBox} aria-hidden="true">
             <canvas ref={canvas} className="x-j-canvas" />
           </div>
         ) : null}
@@ -408,6 +477,8 @@ export default function Journey() {
                 key={c.id}
                 id={c.id}
                 className="x-chapter"
+                style={stage ? pos(L[i].text) : undefined}
+                data-center={stage && L[i].center ? "" : undefined}
                 ref={(node) => {
                   chapters.current[i] = node;
                 }}
@@ -416,7 +487,7 @@ export default function Journey() {
               >
                 {stage ? <p className="sr-only">{j.year}</p> : <MiniYear spec={c.year} label={j.year} />}
                 <span className="rule-accent" aria-hidden="true" />
-                <ChapterHeading id={`${c.id}-h`} lines={c.lines} />
+                <ChapterHeading id={`${c.id}-h`} lines={c.lines} hidden={stage} />
                 <p className="x-chapter-text">{main.join(" ")}</p>
                 {aside.length ? (
                   <>
@@ -424,10 +495,22 @@ export default function Journey() {
                     <p className="x-chapter-aside">{aside.join(" ")}</p>
                   </>
                 ) : null}
+                {stage ? null : <Snaps photos={journeyPhotos[c.id]} />}
               </article>
             );
           })}
         </div>
+
+        {stage ? (
+          <div className="x-j-snapbox">
+            {CHAPTERS.map((c, k) => {
+              const at = L[k].photos;
+              return at ? (
+                <Snaps key={c.id} photos={journeyPhotos[c.id]} on={chap === k && !film} style={pos(at)} />
+              ) : null;
+            })}
+          </div>
+        ) : null}
 
         {/* "now" becomes the film: the words step aside and only it remains */}
         <div className="x-j-film" inert={stage && !film}>
