@@ -3,9 +3,8 @@ import { useEffect, useRef } from "react";
 import {
   DotPaths,
   Palette,
-  clamp,
+  curl,
   dotBudget,
-  easeIO,
   emptyCloud,
   fontsReady,
   norm,
@@ -18,20 +17,25 @@ import {
 } from "./dotText";
 
 /* timeline (ms) */
-const LIFT = 150; // the page turns to dots as black rises behind them; the swap happens under that
-/** the pan: old and new page side by side, moving together as one strip */
-export const PAN_MS = 680;
-const STAGGER = 0.08; // front-to-back spread along the strip (keeps the seam open, never overlapping)
-const CLEAR_AT = PAN_MS - 120; // black falls away under the settling dots
-const CLEAR = 240;
-const END = PAN_MS + 160;
+const LIFT = 220; // the page turns into the dot grid as black rises behind it; the swap happens under that
+/** the morph: the grid's dots resize from the old page into the new one on a sweeping front */
+export const PAN_MS = 950;
+const BAND = 0.42; // width of the front (share of the screen)
+const DRIFT = 4; // px, peak ink-flow drift
+const FRINGE = 2.2; // px, peak red/cyan offset
+const PUSH = 5; // px, the front nudges dots the way it travels
+const CLEAR_AT = PAN_MS - 60; // black falls away under the settled grid
+const CLEAR = 300;
+const END = CLEAR_AT + CLEAR;
+const pitchFor = (w: number) => (w < 720 ? 4 : w < 1280 ? 4.5 : 5);
 
 /**
- * Mode switch as one swipe of dots. Everything on screen (text and pictures)
- * becomes dots on a black screen, the shell swaps content (onMidpoint), the
- * new page is sampled the same way, then both pages slide across together
- * like one strip (`dir` +1: the new mode sits to the right, so they move
- * left) while the black falls away; onDone at the end.
+ * Mode switch in the Work hero's halftone style. Everything on screen (text
+ * and pictures) becomes one fixed dot grid on a black screen, the shell swaps
+ * content (onMidpoint), the new page is sampled onto the same grid, then a
+ * front sweeps across (`dir` +1: from the right, where the new mode sits)
+ * and each dot resizes from the old page to the new one with a little ink
+ * drift and a red/cyan fringe; the black falls away; onDone at the end.
  */
 /** how opaque an element really is on screen: its opacity times its ancestors' */
 function shownOpacity(e: HTMLElement) {
@@ -135,7 +139,39 @@ export default function ModeSweep({
       }
       return out;
     };
-    const draw = (bg: number, cloud: Cloud | null, pos: (i: number) => [number, number, number] | null, alpha: number) => {
+    // ---- the shared grid
+    const P = pitchFor(w);
+    const cols = Math.ceil(w / P) + 1,
+      rows = Math.ceil(h / P) + 1,
+      N = cols * rows;
+    const RED = pal.idx("rgb(255,59,47)"),
+      CYAN = pal.idx("rgb(53,200,224)");
+    /** a cloud as dot radii and colours on the grid (cell coverage → dot size) */
+    const field = (cl: Cloud) => {
+      const r = new Float32Array(N),
+        c = new Uint16Array(N);
+      if (!cl.n) return { r, c };
+      const off = document.createElement("canvas");
+      off.width = cols;
+      off.height = rows;
+      const g = off.getContext("2d", { willReadFrequently: true });
+      if (!g) return { r, c };
+      g.setTransform(1 / P, 0, 0, 1 / P, 0.5 / P, 0.5 / P);
+      const D = new DotPaths(w + 16, h + 16);
+      for (let i = 0; i < cl.n; i++) D.add(cl.c[i], cl.x[i], cl.y[i], cl.r[i]);
+      D.fill(g, pal, 1);
+      const px = g.getImageData(0, 0, cols, rows).data;
+      for (let k = 0; k < N; k++) {
+        const a = px[k * 4 + 3] / 255;
+        const wgt = Math.min(1, a * 1.5);
+        if (wgt < 0.05) continue;
+        r[k] = P * 0.4 * Math.sqrt(wgt);
+        const q = (v: number) => Math.min(255, Math.round(v / 24) * 24);
+        c[k] = pal.idx(`rgb(${q(px[k * 4])},${q(px[k * 4 + 1])},${q(px[k * 4 + 2])})`);
+      }
+      return { r, c };
+    };
+    const paint = (bg: number, alpha: number, fn: (main: DotPaths, fr: DotPaths) => void) => {
       ctx.clearRect(0, 0, w, h);
       if (bg > 0) {
         ctx.globalAlpha = bg;
@@ -143,13 +179,11 @@ export default function ModeSweep({
         ctx.fillRect(0, 0, w, h);
         ctx.globalAlpha = 1;
       }
-      if (!cloud || alpha <= 0) return;
-      const P = new DotPaths(w, h);
-      for (let i = 0; i < cloud.n; i++) {
-        const q = pos(i);
-        if (q) P.add(cloud.c[i], q[0], q[1], q[2]);
-      }
-      P.fill(ctx, pal, alpha);
+      const M = new DotPaths(w, h),
+        F = new DotPaths(w, h);
+      fn(M, F);
+      F.fill(ctx, pal, alpha * 0.4);
+      M.fill(ctx, pal, alpha);
     };
     let raf = 0;
     const loop = (fn: (dt: number) => boolean) => {
@@ -170,21 +204,26 @@ export default function ModeSweep({
       });
 
     (async () => {
-      // 1) the page as it is, as dots, while black rises behind them
+      // 1) the page as it is, as the dot grid, while black rises behind it
       const A = await Promise.race([capture(), new Promise<Cloud>((r) => setTimeout(() => r(emptyCloud()), 400))]);
       if (dead) return;
+      const FA = field(A);
       await new Promise<void>((done) => {
         let t = 0;
         loop((dt) => {
           t += dt;
-          draw(smooth(norm(t, 0, LIFT)), A, (i) => [A.x[i], A.y[i], A.r[i]], 1);
+          const k = smooth(norm(t, 0, LIFT));
+          paint(k, k, (M) => {
+            for (let j = 0, i = 0; j < rows; j++)
+              for (let x = 0; x < cols; x++, i++) if (FA.r[i]) M.add(FA.c[i], x * P, j * P, FA.r[i]);
+          });
           if (t < LIFT) return true;
           done();
           return false;
         });
       });
       if (dead) return;
-      // 2) swap under the black (the dots hold still while the new page mounts)
+      // 2) swap under the black (the grid holds still while the new page mounts)
       const oldMain = cb.current.getMain();
       cb.current.onMidpoint();
       // sample only once the new page has replaced the old one (else the old
@@ -203,38 +242,47 @@ export default function ModeSweep({
       while (!dead && !drawn() && performance.now() - t1 < 700) await nextFrames(1);
       const B = await Promise.race([capture(), new Promise<Cloud>((r) => setTimeout(() => r(emptyCloud()), 600))]);
       if (dead) return;
-      // 3) one pan: the two pages sit side by side (the new one just off
-      // screen on the side it lives on) and slide across together
+      const FB = field(B);
+      // 3) the front sweeps across from the new page's side; each dot resizes
+      // old → new as it passes, drifting like ink with a red/cyan fringe
+      // (where a column sits along the sweep, 0 = first; a slow ragged edge)
+      const lead = new Float32Array(N);
+      for (let j = 0, i = 0; j < rows; j++)
+        for (let x = 0; x < cols; x++, i++) {
+          const u = d > 0 ? 1 - (x * P) / w : (x * P) / w;
+          lead[i] = u * 0.92 + 0.04 + 0.04 * Math.sin(j * P * 0.011 + 1.3) + 0.015 * Math.sin(j * P * 0.05);
+        }
       let revealed = false;
       cb.current.onPan?.();
-      /** a dot's progress: one shared ease, the front of the strip a touch ahead */
-      const slide = (q: number, lead: number) => easeIO(clamp((q - lead * STAGGER) / (1 - STAGGER)));
-      // position along the strip, 0 at the front (old page then new page)
-      const leadA = (x: number) => (d > 0 ? x / w : 1 - x / w) / 2;
-      const leadB = (x: number) => 0.5 + (d > 0 ? x / w : 1 - x / w) / 2;
       loop((dt) => {
         tIn += dt;
-        const bg = 1 - smooth(norm(tIn, CLEAR_AT, CLEAR_AT + CLEAR));
-        const P = new DotPaths(w, h);
-        const q = norm(tIn, 0, PAN_MS);
-        for (let i = 0; i < A.n; i++) {
-          const x = A.x[i] - d * w * slide(q, leadA(A.x[i]));
-          if (x < -10 || x > w + 10) continue;
-          P.add(A.c[i], x, A.y[i], A.r[i]);
-        }
-        for (let i = 0; i < B.n; i++) {
-          const x = B.x[i] + d * w * (1 - slide(q, leadB(B.x[i])));
-          if (x < -10 || x > w + 10) continue;
-          P.add(B.c[i], x, B.y[i], B.r[i]);
-        }
-        ctx.clearRect(0, 0, w, h);
-        if (bg > 0) {
-          ctx.globalAlpha = bg;
-          ctx.fillStyle = night;
-          ctx.fillRect(0, 0, w, h);
-          ctx.globalAlpha = 1;
-        }
-        P.fill(ctx, pal, 1 - smooth(norm(tIn, PAN_MS - 40, END)));
+        const f = norm(tIn, 0, PAN_MS) * (1 + BAND) - BAND;
+        const ts = tIn * 0.0012;
+        const bg = 1 - smooth(norm(tIn, CLEAR_AT, END));
+        paint(bg, 1 - smooth(norm(tIn, CLEAR_AT + 40, END)), (M, F) => {
+          for (let j = 0, i = 0; j < rows; j++)
+            for (let x = 0; x < cols; x++, i++) {
+              const ra = FA.r[i],
+                rb = FB.r[i];
+              if (!ra && !rb) continue;
+              const e = smooth(norm(f, lead[i] - BAND, lead[i]));
+              const r = ra + (rb - ra) * e;
+              let px = x * P,
+                py = j * P;
+              const s = Math.sin(Math.PI * e);
+              if (s > 0.01) {
+                const [cx, cy] = curl(px, py, ts);
+                px += cx * DRIFT * s - d * PUSH * s;
+                py += cy * DRIFT * s;
+                if (s > 0.15) {
+                  const o = FRINGE * s;
+                  F.add(RED, px - o, py, r);
+                  F.add(CYAN, px + o, py, r);
+                }
+              }
+              M.add(e < 0.5 ? (ra ? FA.c[i] : FB.c[i]) : rb ? FB.c[i] : FA.c[i], px, py, r);
+            }
+        });
         if (!revealed && tIn >= CLEAR_AT) {
           revealed = true;
           cb.current.onReveal();
