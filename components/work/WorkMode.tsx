@@ -9,6 +9,7 @@ import Contact from "./Contact";
 import { HalftoneMorph, snapProgress, TEXT1 } from "./HalftoneMorph";
 import { faceRegion, norm } from "./absorb";
 import { DotMorph, play } from "@/components/shared/dotText";
+import { lowEnd } from "@/lib/halftone";
 import { inertia } from "@/components/shared/inertia";
 import { Finale } from "./Finale";
 import { directionSnap, SNAP_FEEL, SNAP_SLOW } from "@/components/shared/scrollSnap";
@@ -74,7 +75,7 @@ export default function WorkMode() {
       to: { picture: portrait, pick: "canvas", hide: true },
       anchor: contact,
       salt: 22,
-      maxDots: 9000,
+      maxDots: lowEnd() ? 5000 : 9000,
     });
     const form = {
       update: (p: number) => {

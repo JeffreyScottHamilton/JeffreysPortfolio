@@ -79,16 +79,36 @@ export function computeLayout(W: number, H: number, framing: Framing): Layout {
 
 /** Draws the source image through the shared mapping. */
 export function drawSource(ctx: CanvasRenderingContext2D, img: CanvasImageSource, L: Layout) {
-  ctx.drawImage(img, L.sx, L.sy, L.sw, L.sh, L.dx, L.dy, L.dw, L.dh);
+  ctx.drawImage((img instanceof HTMLImageElement && cpuCopy.get(img)) || img, L.sx, L.sy, L.sw, L.sh, L.dx, L.dy, L.dw, L.dh);
 }
 
 let imgPromise: Promise<HTMLImageElement> | null = null;
+/** a decoded, CPU-side copy of the cutout: reading pixels back from it never
+ *  waits on an image decode or a GPU readback (slow phones froze here) */
+const cpuCopy = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+async function makeCpuCopy(img: HTMLImageElement) {
+  try {
+    if (typeof createImageBitmap !== "function") return;
+    const blob = await (await fetch(img.currentSrc || img.src)).blob();
+    const bmp = await createImageBitmap(blob);
+    const c = document.createElement("canvas");
+    c.width = bmp.width;
+    c.height = bmp.height;
+    c.getContext("2d", { willReadFrequently: true })!.drawImage(bmp, 0, 0);
+    bmp.close();
+    cpuCopy.set(img, c);
+  } catch {
+    /* falls back to the image itself */
+  }
+}
 export function loadCutout(): Promise<HTMLImageElement> {
   if (!imgPromise) {
     imgPromise = new Promise((resolve, reject) => {
       const img = new Image();
       img.decoding = "async";
-      img.onload = () => resolve(img);
+      // decoded off the main thread before anyone draws it (a first
+      // drawImage of an undecoded image decodes it synchronously)
+      img.onload = () => makeCpuCopy(img).then(() => resolve(img));
       img.onerror = () => {
         imgPromise = null;
         reject(new Error("portrait image failed to load"));
@@ -304,7 +324,19 @@ export type BuildOptions = {
 };
 
 /** Dense luminance-driven dot grid with glyph cells and scattered edge dots. */
+/** the same picture at the same size builds the same field: the Portrait and
+ * the Work hero both ask for it, so the second ask is free (fields are read only) */
+const fieldCache: { img: CanvasImageSource; key: string; F: Field }[] = [];
 export function buildHalftone(img: CanvasImageSource, Lay: Layout, opts: BuildOptions): Field {
+  const key = JSON.stringify([Lay, opts.tone, opts.framing, opts.glyphs]);
+  const hit = fieldCache.find((c) => c.img === img && c.key === key);
+  if (hit) return hit.F;
+  const F = buildHalftoneUncached(img, Lay, opts);
+  fieldCache.unshift({ img, key, F });
+  fieldCache.length = Math.min(fieldCache.length, 4);
+  return F;
+}
+function buildHalftoneUncached(img: CanvasImageSource, Lay: Layout, opts: BuildOptions): Field {
   const { tone, framing, glyphs } = opts;
   const pitch = Math.min(6, Math.max(2.2, Lay.dh / (framing === "face" ? 210 : 300)));
   const { cols, rows, ox, oy } = makeGrid(Lay, pitch);
@@ -522,6 +554,17 @@ export function fieldCoverage(img: CanvasImageSource, Lay: Layout, F: Field) {
   return { A: S.A, D: distanceOutside(S.A, F.cols, F.rows) };
 }
 
-/** canvas pixel ratio: ≤ 2, and ≤ 1.5 on phones (fill-rate / battery) */
+/** a weak device (few cores, little memory, or data saver on): every dot
+ *  field draws fewer, coarser dots there so animations keep their frame rate */
+let weak: boolean | null = null;
+export const lowEnd = () => {
+  if (weak === null) {
+    const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    weak = (n.hardwareConcurrency || 8) <= 4 || (n.deviceMemory ?? 8) <= 3 || !!n.connection?.saveData;
+  }
+  return weak;
+};
+
+/** canvas pixel ratio: ≤ 2, ≤ 1.5 on phones, 1 on weak devices (fill-rate / battery) */
 export const dprCap = () =>
-  Math.min(window.innerWidth <= 720 ? 1.5 : 2, window.devicePixelRatio || 1);
+  Math.min(lowEnd() ? 1 : window.innerWidth <= 720 ? 1.5 : 2, window.devicePixelRatio || 1);

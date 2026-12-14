@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { usePortfolio } from "@/components/shared/context";
 import ContactList from "@/components/shared/ContactList";
 import { DotMorph, norm, play } from "@/components/shared/dotText";
+import { lowEnd } from "@/lib/halftone";
 import { inertia } from "@/components/shared/inertia";
 import { directionSnap, SNAP_FEEL } from "@/components/shared/scrollSnap";
 import Arrival from "./Arrival";
@@ -140,7 +141,7 @@ export default function Contact() {
             anchor: st,
             salt: 57,
             // a finer grid than text: the face should read before it lands
-            maxDots: innerWidth < 720 ? 6000 : 16000,
+            maxDots: Math.round((innerWidth < 720 ? 6000 : 16000) * (lowEnd() ? 0.6 : 1)),
           })
         : null;
     // exit: its dots travel and re-form as the opening's copy (the reprise)

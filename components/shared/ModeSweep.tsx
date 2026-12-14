@@ -10,6 +10,7 @@ import {
   fontsReady,
   norm,
   samplePictures,
+  warmPictures,
   sampleText,
   scaledPitch,
   smooth,
@@ -111,6 +112,7 @@ export default function ModeSweep({
         boxes.add(key);
         pics.add(e);
       }
+      if (pics.size) await warmPictures([...pics], 350);
       const [T, P] = await Promise.all([
         sampleText(visibleTextBlocks(main), {
           palette: pal,

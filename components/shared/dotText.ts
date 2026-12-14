@@ -24,7 +24,7 @@
  * (explore/chapterDots.ts) are built on the same sampler, flight path and
  * layer.
  */
-import { dprCap, hash01 } from "@/lib/halftone";
+import { dprCap, hash01, lowEnd } from "@/lib/halftone";
 import { swirl } from "./swirl";
 
 /* ------------------------------------------------------------- helpers */
@@ -115,7 +115,7 @@ export async function fontsReady() {
 export { dprCap } from "@/lib/halftone";
 
 /** default dot budget for one transition (lower on small screens) */
-export const dotBudget = () => (innerWidth < 720 ? 4000 : 9000);
+export const dotBudget = () => Math.round((innerWidth < 720 ? 4000 : 9000) * (lowEnd() ? 0.6 : 1));
 
 /* ------------------------------------------------------------- palette */
 
@@ -827,6 +827,52 @@ export function samplePictures(
   return out;
 }
 
+/**
+ * Small decoded copies of photos, made off the main thread (fetch + resized
+ * createImageBitmap) so sampling a picture never decodes and shrinks a full
+ * size photo mid-animation. Sampling falls back to the <img> itself when a
+ * copy is not ready.
+ */
+const THUMB = 640;
+const thumbs = new WeakMap<HTMLImageElement, { src: string; bmp: HTMLCanvasElement }>();
+const thumbOf = (img: HTMLImageElement) => {
+  const t = thumbs.get(img);
+  return t && t.src === img.currentSrc ? t.bmp : null;
+};
+export async function warmPictures(els: Element[], ms = 700): Promise<void> {
+  if (typeof createImageBitmap !== "function") return;
+  const imgs = new Set<HTMLImageElement>();
+  for (const el of els) {
+    if (el instanceof HTMLImageElement) imgs.add(el);
+    else el.querySelectorAll("img").forEach((i) => imgs.add(i));
+  }
+  const jobs = [...imgs].map(async (img) => {
+    if (!img.complete || !img.naturalWidth || thumbOf(img)) return;
+    const src = img.currentSrc || img.src;
+    const k = Math.min(1, THUMB / Math.max(img.naturalWidth, img.naturalHeight));
+    try {
+      const blob = await (await fetch(src)).blob();
+      const bmp = await createImageBitmap(blob, {
+        resizeWidth: Math.max(1, Math.round(img.naturalWidth * k)),
+        resizeHeight: Math.max(1, Math.round(img.naturalHeight * k)),
+        resizeQuality: "high",
+      });
+      // kept in a CPU canvas: the sampler reads pixels back, and a GPU
+      // bitmap made every small read a slow readback on phones
+      const c = document.createElement("canvas");
+      c.width = bmp.width;
+      c.height = bmp.height;
+      c.getContext("2d", { willReadFrequently: true })?.drawImage(bmp, 0, 0);
+      bmp.close();
+      thumbs.set(img, { src, bmp: c });
+    } catch {
+      /* sampling uses the <img> */
+    }
+  });
+  // never hold an animation up for long: what is not ready samples the <img>
+  await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, ms))]);
+}
+
 /** luminance (0-1) of a CSS colour */
 function groundLum(css: string) {
   const c = document.createElement("canvas").getContext("2d");
@@ -865,13 +911,15 @@ function halftonePass(
         const k = Math.min(cols / iw, rows / ih);
         const dw = iw * k;
         const dh = ih * k;
-        g.drawImage(src, (cols - dw) * (px ?? 0.5), (rows - dh) * (py ?? 0.5), dw, dh);
+        g.drawImage(thumbOf(src) ?? src, (cols - dw) * (px ?? 0.5), (rows - dh) * (py ?? 0.5), dw, dh);
       } else {
         // object-fit: cover, at the computed object-position
         const k = Math.max(r.width / iw, r.height / ih);
         const sw = r.width / k;
         const sh = r.height / k;
-        g.drawImage(src, (iw - sw) * (px ?? 0.5), (ih - sh) * (py ?? 0.5), sw, sh, 0, 0, cols, rows);
+        const t = thumbOf(src);
+        const q = t ? t.width / iw : 1;
+        g.drawImage(t ?? src, (iw - sw) * (px ?? 0.5) * q, (ih - sh) * (py ?? 0.5) * q, sw * q, sh * q, 0, 0, cols, rows);
       }
     } else g.drawImage(src, 0, 0, cols, rows);
   } catch {
@@ -959,6 +1007,12 @@ export class DotMorph {
     const origin = { left: a0.x, top: a0.y };
     const max = this.o.maxDots ?? dotBudget();
     const so = { palette: this.pal, origin, pitch: this.o.pitch ?? scaledPitch, skipHidden: false, maxDots: max };
+    const picEls = [from, to].flatMap((x) => (isPic(x) ? pics(x) : []));
+    if (picEls.length) {
+      // a background build: worth waiting for the small copies
+      await warmPictures(picEls, 2500);
+      if (id !== this.buildId || !this.alive) return false;
+    }
     const side = (x: Side) =>
       isText(x) ? sampleText(x.text, so) : isPic(x) ? Promise.resolve(samplePictures(pics(x), { palette: this.pal, origin, maxDots: max, pick: x.pick })) : null;
     const pa = side(from);
